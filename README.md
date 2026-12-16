@@ -44,6 +44,12 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Odemykání v zápase: `WEAPONS[i].un` = podmínky, stačí jedna: `turn` (n-tý vlastní tah), `dmg` (poškození způsobené soupeři, `S.dealt`), `lost` (podíl ztracených životů týmu). Kontrola `checkUnlock()` na začátku tahu, stav `S.ok[tým][zbraň]`. Zamčenou zbraň `tick()` nepovolí. Nápis „Nová zbraň“ pod větroměrem (`V.unl`).
 - Aktuálně: Trn hned, Semínková bomba 2. tah, Kořenový úder po 50 poškození, Kyselý déšť 4. tah, Včelí roj po ztrátě 40 % životů nebo 7. tah.
 
+## Vyvážení a pohyb (2026-12-16 večer)
+- Zásah: střela trefí postavu v kapsli od nohou po hlavu (`hitF`), výbuch měří vzdálenost k nejbližšímu bodu této kapsle (dřív ke středu trupu, výbuch u hlavy postavy v jámě nedal nic).
+- Krátery `carve()`: nepravidelný okraj podle `craterR()` (jen `hsh()`, deterministické), jemně tmavší hlína, žádné světlé kroužky.
+- Zásada poškození: nejvíc zbraně na odhad (Semínková bomba 48, semínka 19, kapky 7), naváděné včely jen 10 za kus, kořen 13 za výbuch.
+- Pohyb za tah `MOVE` = 170 px chůze (ústup ze stejné zásoby), skok stojí `JUMP_COST` = 28. Ukazatel POHYB v kartě postavy vlevo dole.
+
 ## Ovládání
 ← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1 až 5 nebo Tab = zbraň (jen odemčené).
 
