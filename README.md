@@ -7,7 +7,7 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Lokální hra na jednom PC (hot-seat), 2 hráči, 2 až 4 květiny na hráče.
 - Náhodný zničitelný terén, plovoucí ostrůvky, jeskyně, voda dole (pád = smrt).
 - Tahy 30 s, po výstřelu 3 s na ústup, vítr se mění každý tah, poškození pádem.
-- Zbraně: Trn, Semínková bomba (odrazy, rozprskne 5 semínek), Kyselý déšť (mrak s kapkami).
+- Zbraně: Trn, Semínková bomba (odrazy, rozprskne 5 semínek), Kyselý déšť (mrak s kapkami). Další viz „Mapy, zbraně a odemykání“.
 - Grafika je kreslená kódem (canvas), žádné obrázky.
 
 ## Online (krok 2 hotový, 2026-12-16)
@@ -35,8 +35,17 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Týmy: `SPECIES` = tým 0 růže + kaktus, tým 1 slunečnice (masožravka zatím chybí). Když se obrázky nenačtou (např. jen samotné index.html), kreslí se staré SVG.
 - Ikony zbraní `assets/ikony/` jsou vyříznuté z návrhu UI. HUD: týmové panely s portréty, čas uprostřed, větroměr, minimapa, karta postavy se sílou výstřelu.
 
+## Mapy, zbraně a odemykání (2026-12-16)
+- Mapy `MAPS` + větve v `genTerrain(map)`: Zelené kopce, Souostroví, Kaňon, Dvě věže, Jeskyně. V menu (i online u hostitele) výběr mapy nebo Náhodná. Online posílá hostitel id mapy ve zprávě `start` (`map`).
+- `TOP` (43 % výšky) = nad touto čarou nikdy není zem, aby ostrůvky a postavy nebyly schované pod HUD. Plovoucí ostrůvky dělá `islands()`, hledá místo s volným prostorem pod sebou.
+- Květin na hráče 1 až 4.
+- Poškození všech zbraní +20 % (hodnoty `dmg` v `KIND`).
+- Nové zbraně: **Kořenový úder** (`root` -> po dopadu `rootrun`, který se 6× prorve zemí dopředu a vybuchne) a **Včelí roj** (`bee`, 3 včely, po 24 tickách se navádějí na nejbližšího soupeře, vlastní tým netrefí přímo).
+- Odemykání v zápase: `WEAPONS[i].un` = podmínky, stačí jedna: `turn` (n-tý vlastní tah), `dmg` (poškození způsobené soupeři, `S.dealt`), `lost` (podíl ztracených životů týmu). Kontrola `checkUnlock()` na začátku tahu, stav `S.ok[tým][zbraň]`. Zamčenou zbraň `tick()` nepovolí. Nápis „Nová zbraň“ pod větroměrem (`V.unl`).
+- Aktuálně: Trn hned, Semínková bomba 2. tah, Kořenový úder po 50 poškození, Kyselý déšť 4. tah, Včelí roj po ztrátě 40 % životů nebo 7. tah.
+
 ## Ovládání
-← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1/2/3 nebo Tab = zbraň.
+← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1 až 5 nebo Tab = zbraň (jen odemčené).
 
 ## Architektura (sekce v `<script>`, označené `// ====== NÁZEV ======`)
 - **KONSTANTY**: logická plocha 1600×900, `WATER`, gravitace `G`, `WIND_K`, délka tahu `TURN`, ústup `RETREAT`. Simulace běží v pevném kroku 60 Hz (`STEP`).
