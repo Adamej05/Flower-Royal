@@ -474,6 +474,8 @@ function fire(){
   ev('fire',w.id,f.x+dx*22,f.y-20+dy*22,dx,dy,p);
   S.state='flight';S.charging=false;S.power=0;S.lock=true;
 }
+// zásahová oblast postavy: svislá kapsle od nohou po hlavu (dřív jen kruh kolem trupu, střela proletěla hlavou nebo nohama)
+function hitF(f,x,y){const cy=Math.max(f.y-58,Math.min(f.y-6,y));return Math.hypot(f.x-x,cy-y)<13}
 function stepProj(){
   for(let i=proj.length-1;i>=0;i--){
     const p=proj[i],d=KIND[p.k];p.t++;
@@ -501,7 +503,7 @@ function stepProj(){
       }else{
         p.x+=sx;p.y+=sy;
         if(solid(p.x,p.y))hit=true;
-        else for(const f of flowers)if(f.alive&&(f!==p.own||p.t>8)&&!(p.tm!=null&&f.team===p.tm)&&Math.hypot(f.x-p.x,f.y-20-p.y)<15){hit=true;break}
+        else for(const f of flowers)if(f.alive&&(f!==p.own||p.t>8)&&!(p.tm!=null&&f.team===p.tm)&&hitF(f,p.x,p.y)){hit=true;break}
       }
     }
     if(d.fuse&&p.t>=d.fuse)hit=true;
