@@ -1,4 +1,4 @@
-# Květinová bitva (pracovní název)
+# Flower Royal (dříve pracovně Květinová bitva)
 
 Tahová dělostřelecká hra pro 2 hráče v prohlížeči (styl Worms, ale s květinami). Hobby projekt.
 Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a bez buildu).
@@ -26,6 +26,14 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Efekty `ev(typ,...)`: volá se z logiky (výbuch, zásah, K.O., šplouchnutí, výstřel, odraz, doskok, tah, konec hry), dělá jen částice, nápisy a zvuk (`Math.random`). Částice `parts` mají typ `t`: fire, smoke, spark, glow, ring, deb, petal, conf, drop.
 - Zvuk: syntetizovaný přes Web Audio (`sfx`, `chargeSnd`), žádné soubory. Tlačítko Zvuk v hlavičce, ukládá se do localStorage `kvetiny-snd`.
 - HUD `drawHud()`: týmové panely, kruhový časovač, vítr s animovanými šipkami, banner „Na tahu“, online stav. Lišta zbraní je HTML (`#weapons`), barva aktivního týmu přes CSS proměnnou `--team`.
+
+## Postavy a styl podle Pepovy grafiky (2026-12-16)
+- Vzor: `grafika/postavy/ui_navrh_flower_royal.jpg` (v projektových souborech). Lesní den, tmavé panely, tým 0 zelený (`#8bea3c`), tým 1 růžový (`#ff4fa3`), logo FLOWER / ROYAL.
+- Postavy: atlasy `assets/postavy/{ruze,slunecnice,kaktus}.webp` + portréty `*_portret.webp`. Snímky popisuje `CHAR_META` v index.html (akce klid, chuze, mireni, zasah, smrt, skok; [x,y,š,v,kotvaX,kotvaY], 2x rozlišení, kotva = nohy). Výška ve hře `CHAR_H`.
+- Atlasy vyrábí `nastroje/build_atlas.py <složka se sprite sheety> assets/postavy` (Python + Pillow). Sprite sheety pojmenované `postava_akce_Nsnimku.png`. Kaktus je jeden velký list (`kaktus_sprite_sheet_C_pouzity.png`), řádky a sloupce hledá `nastroje/seg.py`.
+- Animace jen ve vykreslování (`animOf()`), logiku ani online synchronizaci neovlivní. Mrtvá postava zůstane ležet (poslední snímek smrti).
+- Týmy: `SPECIES` = tým 0 růže + kaktus, tým 1 slunečnice (masožravka zatím chybí). Když se obrázky nenačtou (např. jen samotné index.html), kreslí se staré SVG.
+- Ikony zbraní `assets/ikony/` jsou vyříznuté z návrhu UI. HUD: týmové panely s portréty, čas uprostřed, větroměr, minimapa, karta postavy se sílou výstřelu.
 
 ## Ovládání
 ← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1/2/3 nebo Tab = zbraň.
