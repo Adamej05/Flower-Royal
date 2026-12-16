@@ -142,16 +142,16 @@ const WEAPONS=[
   {id:'acid',name:'Kyselý déšť',info:'Lahvička kyseliny. Kde dopadne, spustí se kyselý déšť. Vítr ji hodně unáší.',speed:15,dmgS:3,windS:4,un:{turn:4}},
   {id:'bee',name:'Včelí roj',info:'Tři včely, které si po chvíli samy najdou nejbližšího soupeře.',speed:13,dmgS:3,windS:1,un:{lost:.4,turn:7}},
 ];
-// poškození je od 2026-12-16 o 20 % vyšší (Pepovo přání)
+// poškození je od 2026-12-16 o 20 % vyšší (Pepovo přání); g = násobek gravitace pro střelu (trn letí skoro rovně)
 const KIND={
-  thorn:{wind:.25,rad:22,dmg:36,push:5},
-  seed:{wind:.5,bounce:1,fuse:180,rad:36,dmg:42,push:7,cluster:5},
-  seedlet:{wind:.3,rad:18,dmg:17,push:3},
-  acid:{wind:.9,rad:16,dmg:14,push:2,cloud:1},
-  drop:{wind:.6,rad:9,dmg:6,push:.6},
-  root:{wind:.4,rad:16,dmg:12,push:2,runner:1},
-  rootrun:{wind:0,rad:20,dmg:17,push:3.5},
-  bee:{wind:.3,rad:15,dmg:22,push:3,home:1,fuse:300},
+  thorn:{g:0.45,wind:.25,rad:22,dmg:36,push:5},
+  seed:{g:0.75,wind:.5,bounce:1,fuse:180,rad:36,dmg:42,push:7,cluster:5},
+  seedlet:{g:1,wind:.3,rad:18,dmg:17,push:3},
+  acid:{g:0.75,wind:.9,rad:16,dmg:14,push:2,cloud:1},
+  drop:{g:1,wind:.6,rad:9,dmg:6,push:.6},
+  root:{g:0.7,wind:.4,rad:16,dmg:12,push:2,runner:1},
+  rootrun:{g:1,wind:0,rad:20,dmg:17,push:3.5},
+  bee:{g:0.75,wind:.3,rad:15,dmg:22,push:3,home:1,fuse:300},
 };
 const unShort=u=>!u?'':[u.turn?`${u.turn}. tah`:'',u.dmg?`${u.dmg} poškození`:'',u.lost?`ztráta ${Math.round(u.lost*100)} %`:''].filter(Boolean).join(' / ');
 const unText=u=>!u?'':[u.turn?`${u.turn}. tah`:'',u.dmg?`způsob ${u.dmg} poškození`:'',u.lost?`ztrať ${Math.round(u.lost*100)} % životů`:''].filter(Boolean).join(' nebo ');
@@ -488,8 +488,8 @@ function stepProj(){
       let tg=null,bd=1e9;for(const f of flowers)if(f.alive&&f.team!==p.tm){const q=Math.hypot(f.x-p.x,f.y-20-p.y);if(q<bd){bd=q;tg=f}}
       if(tg){const sp=Math.min(7,Math.max(4.5,Math.hypot(p.vx,p.vy))),a=Math.atan2(p.vy,p.vx),b=Math.atan2(tg.y-20-p.y,tg.x-p.x);
         let da=b-a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const na=a+Math.max(-.07,Math.min(.07,da));
-        p.vx=Math.cos(na)*sp;p.vy=Math.sin(na)*sp}else p.vy+=G;
-    }else p.vy+=G;
+        p.vx=Math.cos(na)*sp;p.vy=Math.sin(na)*sp}else p.vy+=G*d.g;
+    }else p.vy+=G*d.g;
     let hit=false;const n=Math.ceil(Math.max(Math.abs(p.vx),Math.abs(p.vy),1));
     for(let s=0;s<n&&!hit;s++){
       const sx=p.vx/n,sy=p.vy/n;
@@ -514,7 +514,7 @@ function detonate(p,d){
   explode(p.x,p.y,d.rad,d.dmg,d.push,p.k);
   if(d.cluster)for(let j=0;j<d.cluster;j++)proj.push({k:'seedlet',x:p.x,y:p.y-6,vx:(R()-.5)*7,vy:-3-R()*4,t:0,own:null});
   if(d.runner)proj.push({k:'rootrun',x:p.x,y:p.y,vx:0,vy:0,t:0,dir:p.vx<0?-1:1,n:6,own:null});
-  if(d.cloud){clouds.push({x:p.x,y:Math.max(60,p.y-280),t:0,left:16});ev('cloud')}
+  if(d.cloud){clouds.push({x:p.x,y:TOP-55,t:0,left:16});ev('cloud')}
 }
 function stepClouds(){
   for(let i=clouds.length-1;i>=0;i--){
