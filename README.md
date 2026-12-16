@@ -18,6 +18,15 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Claude Artifacts blokují WebRTC, online musí běžet na GitHub Pages (nebo jiném hostingu).
 - Test: `test/test.mjs` + `test/fakepeer.js` (náhrada PeerJS přes BroadcastChannel, 2 stránky v Playwright). Spuštění: `node test.mjs cesta/index.html`, Chromium v /opt/pw-browsers.
 
+## Vzhled (redesign 2026-12-16, „akční moderní“)
+- Tmavé neonové UI: fonty Bungee (nadpisy, čísla) + Rubik (texty) z Google Fonts. Týmové barvy v `TEAMS` (`petal`, `dark`, `rgb` pro průhlednost).
+- Pozadí: soumračná obloha `bcv` + 3 vrstvy kopců `LAY` pro paralaxu (`paintBg()`). Vzhled používá vlastní náhodu `cR` (semínko `COS`), herní `R()` se nemění.
+- Terén `paintTerrain()`: tráva s okrajem, vrstvy hlíny, kamínky, stínované okraje, ozdoby (tráva, kytičky, houby, kameny). `carve()` kreslí ohořelý okraj kráteru (kyselina zeleně).
+- Kamera `camera()`: na začátku tahu zoom na hráče, při letu sleduje střelu, jinak celá mapa. Jen vykreslování, logiku neovlivní. Šipka u horního okraje = střela mimo obraz.
+- Efekty `ev(typ,...)`: volá se z logiky (výbuch, zásah, K.O., šplouchnutí, výstřel, odraz, doskok, tah, konec hry), dělá jen částice, nápisy a zvuk (`Math.random`). Částice `parts` mají typ `t`: fire, smoke, spark, glow, ring, deb, petal, conf, drop.
+- Zvuk: syntetizovaný přes Web Audio (`sfx`, `chargeSnd`), žádné soubory. Tlačítko Zvuk v hlavičce, ukládá se do localStorage `kvetiny-snd`.
+- HUD `drawHud()`: týmové panely, kruhový časovač, vítr s animovanými šipkami, banner „Na tahu“, online stav. Lišta zbraní je HTML (`#weapons`), barva aktivního týmu přes CSS proměnnou `--team`.
+
 ## Ovládání
 ← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1/2/3 nebo Tab = zbraň.
 
