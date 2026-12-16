@@ -50,8 +50,16 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Zásada poškození: nejvíc zbraně na odhad (Semínková bomba 48, semínka 19, kapky 7), naváděné včely jen 10 za kus, kořen 13 za výbuch.
 - Pohyb za tah `MOVE` = 170 px chůze (ústup ze stejné zásoby), skok stojí `JUMP_COST` = 28. Ukazatel POHYB v kartě postavy vlevo dole.
 
+## Bonusy, Obří dýně, 1. kolo, odveta (2026-12-16 večer)
+- Pohyb `MOVE` 110 px (v 1. kole dvojnásobek). Trn 41, Kyselý déšť 15 + kapky 8.
+- Kola se počítají pro každého hráče zvlášť (`S.turns[tým]`), banner ukazuje „N. KOLO“. 1. vlastní kolo = jen pohyb, mezerník ukončí tah.
+- **Obří dýně** (`pumpkin`, `ammo:3`): poloměr 72, poškození 62. Každé 3. vlastní kolo +1 kus (`S.ammo`), použitím se spotřebuje. `avail(tým,i)` říká, jestli jde zbraň vybrat.
+- **Bonusy** `CRATES` (`S.crates`, `dropCrate`, `stepCrates`, `pickCrate`): jednou za kolo (když je na tahu hráč, který začínal) spadne semínko na chmýří, max 3 na mapě. Sebere ho kytka, která se ho dotkne. Výbuch ho zničí. Druhy: Životy (+35, až 150), Vyléčení (tým +20 do 100), Síla (další výstřel ×1,5, `S.boost`), Štít (další zásah poloviční, `f.shield`), Rychlé nohy (+80 pohybu), Nová zbraň (odemkne další), Dýně (+1 dýně). Každý druh má jiný tvar a barvu (`seedPath`).
+- Lišta zbraní ukazuje poškození (`dmgText`, počítá se z `KIND`).
+- **Odveta** (tlačítko v hlavičce během hry): na jednom PC potvrdí druhý hráč, online zprávy `rm` / `rmYes` / `rmNo`, novou hru spouští hostitel.
+
 ## Ovládání
-← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1 až 5 nebo Tab = zbraň (jen odemčené).
+← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1 až 6 nebo Tab = zbraň (jen odemčené).
 
 ## Architektura (sekce v `<script>`, označené `// ====== NÁZEV ======`)
 - **KONSTANTY**: logická plocha 1600×900, `WATER`, gravitace `G`, `WIND_K`, délka tahu `TURN`, ústup `RETREAT`. Simulace běží v pevném kroku 60 Hz (`STEP`).

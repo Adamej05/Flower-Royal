@@ -20,12 +20,14 @@ await B.fill('#nName','Jana');await B.click('#nGo');
 await A.waitForFunction(()=>__game.NET.on);await B.waitForFunction(()=>__game.NET.on);
 console.log('names',await A.evaluate(()=>__game.flowers.map(f=>f.x|0).join(',')),'|',await B.evaluate(()=>__game.flowers.map(f=>f.x|0).join(',')));
 const pages=[A,B];
-for(let r=0;r<10;r++){
+console.log('maps',await A.evaluate(()=>__game.S.map),await B.evaluate(()=>__game.S.map));
+for(const p of pages)await p.evaluate(()=>{const S=__game.S;S.ok=[[1,1,1,1,1,1],[1,1,1,1,1,1]];S.turns=[1,1];S.ammo=[2,2]});
+for(let r=0;r<12;r++){
   const team=await A.evaluate(()=>__game.S.state==='aim'?__game.S.team:-1);
   if(team<0){await A.waitForTimeout(500);r--;continue}
   const p=pages[team];await p.bringToFront();
   await p.keyboard.down('ArrowLeft');await p.waitForTimeout(400);await p.keyboard.up('ArrowLeft');
-  await p.keyboard.press(String(1+r%5));
+  await p.keyboard.press(String(1+r%6));
   await p.keyboard.down('ArrowUp');await p.waitForTimeout(200);await p.keyboard.up('ArrowUp');
   await p.keyboard.down('Space');await p.waitForTimeout(700+r*50);await p.keyboard.up('Space');
   await A.waitForFunction(t=>__game.S.team!==t||__game.S.state==='over',team,{timeout:30000}).catch(()=>{});
@@ -36,6 +38,12 @@ for(let r=0;r<10;r++){
 await A.waitForTimeout(1500);
 const fin=await Promise.all(pages.map(p=>p.evaluate(()=>({t:__game.S.tick,d:__game.NET.desync,f:__game.flowers.map(f=>[f.x.toFixed(3),f.y.toFixed(3),f.hp].join('/')).join(' ')}))));
 console.log('FINAL',JSON.stringify(fin,null,1));
+// odveta uprostřed hry: B navrhne, A souhlasí
+{const g1=await A.evaluate(()=>__game.NET.g);await B.evaluate(()=>{__game.S.state='aim';document.getElementById('over').hidden=true});await A.evaluate(()=>{__game.S.state='aim';document.getElementById('over').hidden=true});
+await B.click('#rmBtn',{force:true}).catch(e=>console.log('rmBtn',e.message));await A.waitForTimeout(600);
+console.log('A rm visible',await A.evaluate(()=>!document.getElementById('rm').hidden),await A.textContent('#rmText'));
+await A.click('#rmYes');await A.waitForTimeout(800);
+console.log('rematch g',g1,'->',await A.evaluate(()=>__game.NET.g),await B.evaluate(()=>[__game.NET.g,__game.S.state,document.getElementById('rm').hidden]))}
 // again
 await A.evaluate(()=>{__game.S.state='over';document.getElementById('over').hidden=false});await B.evaluate(()=>{__game.S.state='over';document.getElementById('over').hidden=false});
 const g0=await A.evaluate(()=>__game.NET.g);await B.click('#again');await A.waitForTimeout(500);
