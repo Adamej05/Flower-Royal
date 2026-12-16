@@ -25,7 +25,7 @@ for(let r=0;r<10;r++){
   if(team<0){await A.waitForTimeout(500);r--;continue}
   const p=pages[team];await p.bringToFront();
   await p.keyboard.down('ArrowLeft');await p.waitForTimeout(400);await p.keyboard.up('ArrowLeft');
-  await p.keyboard.press(String(1+r%3));
+  await p.keyboard.press(String(1+r%5));
   await p.keyboard.down('ArrowUp');await p.waitForTimeout(200);await p.keyboard.up('ArrowUp');
   await p.keyboard.down('Space');await p.waitForTimeout(700+r*50);await p.keyboard.up('Space');
   await A.waitForFunction(t=>__game.S.team!==t||__game.S.state==='over',team,{timeout:30000}).catch(()=>{});
