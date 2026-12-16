@@ -39,7 +39,7 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Mapy `MAPS` + větve v `genTerrain(map)`: Zelené kopce, Souostroví, Kaňon, Dvě věže, Jeskyně. V menu (i online u hostitele) výběr mapy nebo Náhodná. Online posílá hostitel id mapy ve zprávě `start` (`map`).
 - `TOP` (43 % výšky) = nad touto čarou nikdy není zem, aby ostrůvky a postavy nebyly schované pod HUD. Plovoucí ostrůvky dělá `islands()`, hledá místo s volným prostorem pod sebou.
 - Květin na hráče 1 až 4.
-- Poškození všech zbraní +20 % (hodnoty `dmg` v `KIND`).
+- Poškození všech zbraní +20 % (hodnoty `dmg` v `KIND`). `g` v `KIND` = násobek gravitace střely (trn 0,45, ostatní 0,7 až 0,75, semínka a kapky 1). Kyselý mrak vzniká vždy ve výšce `TOP-55`, nad terénem.
 - Nové zbraně: **Kořenový úder** (`root` -> po dopadu `rootrun`, který se 6× prorve zemí dopředu a vybuchne) a **Včelí roj** (`bee`, 3 včely, po 24 tickách se navádějí na nejbližšího soupeře, vlastní tým netrefí přímo).
 - Odemykání v zápase: `WEAPONS[i].un` = podmínky, stačí jedna: `turn` (n-tý vlastní tah), `dmg` (poškození způsobené soupeři, `S.dealt`), `lost` (podíl ztracených životů týmu). Kontrola `checkUnlock()` na začátku tahu, stav `S.ok[tým][zbraň]`. Zamčenou zbraň `tick()` nepovolí. Nápis „Nová zbraň“ pod větroměrem (`V.unl`).
 - Aktuálně: Trn hned, Semínková bomba 2. tah, Kořenový úder po 50 poškození, Kyselý déšť 4. tah, Včelí roj po ztrátě 40 % životů nebo 7. tah.
