@@ -128,6 +128,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <script>
 {
 // ====== KONSTANTY ======
+const MOVE=170,JUMP_COST=28; // pohyb za tah v px (chůze i ústup ze stejné zásoby), skok stojí JUMP_COST
 const W=1600,H=900,WATER=H-46,G=0.22,WIND_K=0.06,TURN=30*60,RETREAT=3*60,STEP=1000/60;
 
 // ====== ZBRANĚ ======
@@ -143,15 +144,16 @@ const WEAPONS=[
   {id:'bee',name:'Včelí roj',info:'Tři včely, které si po chvíli samy najdou nejbližšího soupeře.',speed:13,dmgS:3,windS:1,un:{lost:.4,turn:7}},
 ];
 // poškození je od 2026-12-16 o 20 % vyšší (Pepovo přání); g = násobek gravitace pro střelu (trn letí skoro rovně)
+// Zásada (Pepa 2026-12-16): nejvíc dávají zbraně, které chtějí přesné míření a odhad (bomba, kyselina); naváděné včely málo.
 const KIND={
   thorn:{g:0.45,wind:.25,rad:22,dmg:36,push:5},
-  seed:{g:0.75,wind:.5,bounce:1,fuse:180,rad:36,dmg:42,push:7,cluster:5},
-  seedlet:{g:1,wind:.3,rad:18,dmg:17,push:3},
+  seed:{g:0.75,wind:.5,bounce:1,fuse:180,rad:36,dmg:48,push:7,cluster:5},
+  seedlet:{g:1,wind:.3,rad:18,dmg:19,push:3},
   acid:{g:0.75,wind:.9,rad:16,dmg:14,push:2,cloud:1},
-  drop:{g:1,wind:.6,rad:9,dmg:6,push:.6},
+  drop:{g:1,wind:.6,rad:9,dmg:7,push:.6},
   root:{g:0.7,wind:.4,rad:16,dmg:12,push:2,runner:1},
-  rootrun:{g:1,wind:0,rad:20,dmg:17,push:3.5},
-  bee:{g:0.75,wind:.3,rad:15,dmg:22,push:3,home:1,fuse:300},
+  rootrun:{g:1,wind:0,rad:20,dmg:13,push:3},
+  bee:{g:0.75,wind:.3,rad:14,dmg:10,push:2,home:1,fuse:300}, // naváděné = slabé (max 30 za 3 včely)
 };
 const unShort=u=>!u?'':[u.turn?`${u.turn}. tah`:'',u.dmg?`${u.dmg} poškození`:'',u.lost?`ztráta ${Math.round(u.lost*100)} %`:''].filter(Boolean).join(' / ');
 const unText=u=>!u?'':[u.turn?`${u.turn}. tah`:'',u.dmg?`způsob ${u.dmg} poškození`:'',u.lost?`ztrať ${Math.round(u.lost*100)} % životů`:''].filter(Boolean).join(' nebo ');
@@ -358,14 +360,23 @@ function paintBg(){
     b.lineTo(sx+Math.cos(a-.03)*1600,sy+Math.sin(a-.03)*1600);b.lineTo(sx+Math.cos(a+.03)*1600,sy+Math.sin(a+.03)*1600);b.fill()}
   b.restore();
 }
+// kráter: nepravidelný okraj (žádná dokonalá kolečka). Tvar jen z hsh() podle místa = stejný u obou hráčů online.
+function craterR(cx,cy,r){const n=16,ix=Math.round(cx),iy=Math.round(cy),rs=[];
+  for(let k=0;k<n;k++)rs.push(r*(.8+.36*hsh(ix+k*31,iy+k*17)));return rs}
 function carve(cx,cy,r,acid){
-  fillEll(cx,cy,r,r,0);
-  tctx.save();tctx.globalCompositeOperation='destination-out';tctx.beginPath();tctx.arc(cx,cy,r,0,7);tctx.fill();
-  tctx.globalCompositeOperation='source-atop';
-  const g=tctx.createRadialGradient(cx,cy,r,cx,cy,r+14);
-  g.addColorStop(0,acid?'rgba(40,70,10,.9)':'rgba(22,8,14,.9)');g.addColorStop(.35,acid?'rgba(90,160,30,.45)':'rgba(70,24,16,.5)');g.addColorStop(1,'rgba(0,0,0,0)');
-  tctx.fillStyle=g;tctx.beginPath();tctx.arc(cx,cy,r+14,0,7);tctx.fill();
-  tctx.strokeStyle=acid?'rgba(170,255,90,.5)':'rgba(255,130,60,.45)';tctx.lineWidth=2;tctx.beginPath();tctx.arc(cx,cy,r+1,0,7);tctx.stroke();
+  const rs=craterR(cx,cy,r),n=rs.length,rad=a=>{const t=(a/6.2832+1)%1*n,i=Math.floor(t)%n,f=t-Math.floor(t),u=(1-Math.cos(f*Math.PI))/2;return rs[i]*(1-u)+rs[(i+1)%n]*u};
+  const M=r*1.17;
+  for(let y=Math.max(0,Math.floor(cy-M));y<Math.min(H,cy+M);y++)
+    for(let x=Math.max(0,Math.floor(cx-M));x<Math.min(W,cx+M);x++){
+      const dx=x-cx,dy=y-cy,d=dx*dx+dy*dy;if(d>M*M)continue;const q=rad(Math.atan2(dy,dx));if(d<q*q)mask[y*W+x]=0}
+  tctx.save();tctx.beginPath();
+  for(let k=0;k<=48;k++){const a=k/48*6.2832,q=rad(a);k?tctx.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q):tctx.moveTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}
+  tctx.closePath();
+  tctx.globalCompositeOperation='destination-out';tctx.fill();
+  // jemně tmavší hlína na okraji (bez světlých koleček)
+  tctx.globalCompositeOperation='source-atop';tctx.lineJoin='round';
+  tctx.strokeStyle=acid?'rgba(45,75,20,.35)':'rgba(40,22,14,.32)';tctx.lineWidth=12;tctx.stroke();
+  tctx.strokeStyle=acid?'rgba(45,75,20,.3)':'rgba(30,16,10,.3)';tctx.lineWidth=4;tctx.stroke();
   tctx.restore();
 }
 
@@ -401,7 +412,7 @@ function startTurn(){
   const list=flowers.filter(f=>f.team===S.team),i=S.idx[S.team];
   for(let k=0;k<list.length;k++){const f=list[(i+k)%list.length];if(f.alive){S.cur=f;S.idx[S.team]=(i+k+1)%list.length;break}}
   checkUnlock(S.team);
-  Object.assign(S,{state:'aim',timer:TURN,power:0,charging:false,lock:true,banner:100,settleT:0,quiet:0,
+  Object.assign(S,{state:'aim',timer:TURN,move:MOVE,power:0,charging:false,lock:true,banner:100,settleT:0,quiet:0,
     wind:Math.round((R()*2-1)*10)/10});
   ev('turn');
 }
@@ -416,8 +427,8 @@ function tick(inp){
   if(S.state==='aim'||S.state==='retreat'){
     if(S.state==='aim'){if(--S.timer<=0)toSettle()}else if(--S.retreat<=0)toSettle();
     if(f.alive&&f.gr&&S.state!=='settle'&&!S.charging){
-      if(inp.l&&!inp.r)walk(f,-1);else if(inp.r&&!inp.l)walk(f,1);
-      if(inp.jump)jump(f);
+      if(S.move>0){if(inp.l&&!inp.r)walk(f,-1);else if(inp.r&&!inp.l)walk(f,1)}
+      if(inp.jump&&S.move>=JUMP_COST){S.move-=JUMP_COST;jump(f)}
     }
     if(S.state==='aim'&&f.alive){
       if(inp.u)f.aim=Math.min(1.5,f.aim+.025);if(inp.d)f.aim=Math.max(-1.4,f.aim-.025);
@@ -443,7 +454,7 @@ function walk(f,dir){
   if(body(nx,ny)){let ok=0;for(let u=1;u<=5;u++)if(!body(nx,ny-u)){ny-=u;ok=1;break}if(!ok)return}
   let g=-1;for(let k=0;k<=5;k++)if(solid(nx,ny+1+k)){g=k;break}
   f.x=nx;if(g<0){f.y=ny;f.gr=false;f.vx=dir*.6;f.vy=0}else f.y=ny+g;
-  f.walk=(f.walk||0)+1;
+  f.walk=(f.walk||0)+1;S.move=Math.max(0,S.move-.9);
 }
 function jump(f){f.gr=false;f.vx=f.face*2.4;f.vy=-4.6;f.y-=1;ev('jump',f)}
 function phys(f){
@@ -531,7 +542,7 @@ function explode(x,y,r,dmg,push,k){
   ev('boom',x,y,r,k);
   for(const f of flowers){
     if(!f.alive)continue;
-    const dx=f.x-x,dy=f.y-18-y,dist=Math.hypot(dx,dy),RR=r+16;if(dist>=RR)continue;
+    const dx=f.x-x,dy=Math.max(f.y-58,Math.min(f.y-6,y))-y,dist=Math.hypot(dx,dy),RR=r+12;if(dist>=RR)continue; // dřív jen ke středu trupu: výbuch u hlavy nedal nic
     const k2=1-dist/RR;hurt(f,Math.round(dmg*(.35+.65*k2)));
     const a=Math.atan2(dy,dx);
     if(push*k2>.5){f.gr=false;f.vx+=Math.cos(a)*push*k2;f.vy+=Math.sin(a)*push*k2-push*.4*k2}
@@ -923,12 +934,14 @@ function drawHud(){
   // karta aktuální postavy (vlevo dole)
   const f=S.cur;
   if(f&&f.alive&&(S.state==='aim'||S.state==='retreat')){
-    const cx=16,cy=H-104;slate(cx,cy,300,90,TEAMS[f.team].rgb,false,14);portrait(speciesOf(f),cx+10,cy+10,70,TEAMS[f.team].rgb,false);
+    const cx=16,cy=H-124;slate(cx,cy,300,110,TEAMS[f.team].rgb,false,14);portrait(speciesOf(f),cx+10,cy+10,70,TEAMS[f.team].rgb,false);
     txt(f.name.toUpperCase(),cx+92,cy+28,`900 italic 20px ${FONT_U}`,TEAMS[f.team].petal,null,0,'left');
     const p=S.charging?S.power:0;txt(`SÍLA: ${Math.round(p*100)} %`,cx+92,cy+48,`800 12px ${FONT_U}`,'#dfe8e2',null,0,'left');
     ctx.fillStyle='rgba(0,0,0,.5)';rr(cx+92,cy+54,190,9,4);ctx.fill();const g=ctx.createLinearGradient(cx+92,0,cx+282,0);g.addColorStop(0,'#5ee6ff');g.addColorStop(.5,'#ffe14a');g.addColorStop(1,'#ff4757');
     ctx.fillStyle=g;ctx.fillRect(cx+93,cy+55,188*p,7);
-    txt('↑↓ MÍŘENÍ   ENTER SKOK   ← → CHŮZE',cx+92,cy+80,`800 11px ${FONT_U}`,'#9fb2a8',null,0,'left');
+    const mv=S.move/MOVE;txt(`POHYB: ${Math.round(mv*100)} %`,cx+92,cy+78,`800 12px ${FONT_U}`,mv>0?'#dfe8e2':'#ff6b7a',null,0,'left');
+    ctx.fillStyle='rgba(0,0,0,.5)';rr(cx+92,cy+84,190,9,4);ctx.fill();ctx.fillStyle=mv>.25?TEAMS[f.team].petal:'#ff4757';ctx.fillRect(cx+93,cy+85,188*mv,7);
+    txt('↑↓ MÍŘENÍ   ENTER SKOK   ← → CHŮZE',cx+92,cy+104,`800 11px ${FONT_U}`,'#9fb2a8',null,0,'left');
   }
   // online stav
   if(NET.on&&S.state!=='over'){
@@ -1038,7 +1051,7 @@ const pack=i=>[S.tick+1,(i.l?1:0)|(i.r?2:0)|(i.u?4:0)|(i.d?8:0)|(i.fire?16:0)|(i
 const unpack=a=>({l:!!(a[1]&1),r:!!(a[1]&2),u:!!(a[1]&4),d:!!(a[1]&8),fire:!!(a[1]&16),jump:!!(a[1]&32),wpn:a[2]<0?null:a[2]});
 function stateHash(){
   let h=2166136261;const mix=v=>{h=Math.imul(h^(Math.round(v)|0),16777619)};
-  mix(S.tick);mix(S.team);mix(S.wind*10);mix(proj.length);mix(clouds.length);mix(S.dealt[0]);mix(S.dealt[1]);
+  mix(S.tick);mix(S.team);mix(S.wind*10);mix(proj.length);mix(clouds.length);mix(S.dealt[0]);mix(S.dealt[1]);mix(S.move*10);
   for(const f of flowers){mix(f.x*256);mix(f.y*256);mix(f.hp);mix(f.alive?1:0)}
   return h>>>0;
 }
