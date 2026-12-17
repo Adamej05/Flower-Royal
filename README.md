@@ -141,3 +141,9 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 ## Tečkovaná trajektorie (2026-12-17)
 - `drawTraj()` (volá `drawAim`, jen kreslení): tečky po skutečné dráze střely (gravitace zbraně + vítr), ale jen prvních `TRAJ_LEN` = 170 px, dál se musí odhadnout. Při nabíjení podle aktuální síly (bílé tečky), jinak podle síly `TRAJ_IDLE` = 50 % (barva týmu). Skončí u země. Nahradila původních 6 rovných teček.
 
+## Náhodné události na mapě (2026-12-17)
+- Sekce `// ====== NÁHODNÉ UDÁLOSTI NA MAPĚ ======`. Na začátku kola (spolu s bonusem), od `MEV_FROM` = 3. kola, s pravděpodobností `MEV_CHANCE` = 35 %. Jen přes `R()`, takže online stejné.
+- `MAP_EVENTS`: **Vichřice** (`S.storm`, vítr 14 až 20 m/s celé kolo), **Padají šišky** (5× `cone`, rad 22, dmg 14), **Zemětřesení** (5 prasklin `carve`, kytky nadskočí), **Teplý déšť** (všichni +10 životů), **Hojnost** (2 bonusy navíc, i nad limit 3).
+- Poškození z událostí se nepočítá do odemykání ani statistik (`p.ev` -> `S.noCredit`). Oznámení pod větroměrem (`V.mev`), zvuk `sfx.mapev`.
+- Test: `__game.mapEvent(i)` spustí událost ručně.
+

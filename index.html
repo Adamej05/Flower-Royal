@@ -218,6 +218,7 @@ const KIND={
   root:{g:0.7,wind:.4,rad:16,dmg:12,push:2,runner:1},
   rootrun:{g:1,wind:0,rad:20,dmg:13,push:3},
   pumpkin:{g:1,wind:.5,rad:72,dmg:62,push:11},
+  cone:{g:1,wind:.3,rad:22,dmg:14,push:4}, // šiška z události Padající šišky
   bee:{g:0.75,wind:.3,rad:14,dmg:10,push:2,home:1,fuse:300}, // naváděné = slabé (max 30 za 3 včely)
 };
 // text poškození pro lištu (počítá se z KIND, takže sedí i po změně čísel)
@@ -499,7 +500,7 @@ function newGame(n1,n2,per,seed,map,ch){
     let x=x0,y=spawnY(x);for(let k=0;k<40&&(y<0||y>WATER-30);k++){x=140+((x+37-140)%(W-280));y=spawnY(x)}
     const t=i%2,C=CHARS[ch[t]];flowers.push({team:t,sp:ch[t],name:t&&ch[0]===ch[1]?C.names[3-(i>>1)]:C.names[i>>1],x,y,vx:0,vy:0,hp:C.hp||100,armor:C.armor||0,alive:true,dead:null,face:x<W/2?1:-1,gr:true,aim:.6,anim:R()*6});
   });
-  S={state:'aim',team:R()<.5?0:1,idx:[0,0],wpn:[0,0],tick:0,shake:0,wind:0,map,turns:[0,0],dealt:[0,0],ammo:[0,0],boost:[1,1],crates:[],first:0,ok:[WEAPONS.map(w=>!w.un),WEAPONS.map(w=>!w.un)]};
+  S={state:'aim',storm:0,noCredit:0,team:R()<.5?0:1,idx:[0,0],wpn:[0,0],tick:0,shake:0,wind:0,map,turns:[0,0],dealt:[0,0],ammo:[0,0],boost:[1,1],crates:[],first:0,ok:[WEAPONS.map(w=>!w.un),WEAPONS.map(w=>!w.un)]};
   V.thp=[null,null];S.first=S.team;stNew();
   startTurn();
 }
@@ -524,9 +525,11 @@ function startTurn(){
   for(const f of aliveOf(S.team)){let n=(CA(f).regen||0)+(f.regen>0?REGEN_HP:0);if(f.regen>0)f.regen--;
     n=Math.min(n,maxHp(f)-f.hp);if(n>0){f.hp+=n;ev('heal',f,n)}}
   if(S.team===S.first)dropCrate(); // jednou za kolo (když začíná nové kolo) spadne bonus
+  if(S.team===S.first&&S.turns[S.team]>=MEV_FROM&&R()<MEV_CHANCE)mapEvent(Math.floor(R()*MAP_EVENTS.length));
   if(!avail(S.team,S.wpn[S.team]))S.wpn[S.team]=0;
   Object.assign(S,{state:'aim',timer:TURN,move:Math.round((S.turns[S.team]===1?MOVE*2:MOVE)*(CA(S.cur).move||1)),power:0,charging:false,lock:true,banner:100,settleT:0,quiet:0,
     wind:Math.round((R()*2-1)*10)/10});
+  if(S.storm>0){S.storm--;S.wind=(S.wind<0?-1:1)*Math.round((14+R()*6))/10} // vichřice: vítr 1,4 až 2,0 (14 až 20 m/s)
   ev('turn');
 }
 function toSettle(){S.state='settle';S.quiet=0;S.settleT=0;S.charging=false}
@@ -644,7 +647,7 @@ function stepProj(){
   }
 }
 function detonate(p,d){
-  const mul=p.mul||1;explode(p.x,p.y,d.rad,d.dmg*mul,d.push,p.k);
+  const mul=p.mul||1;if(p.ev)S.noCredit=1;explode(p.x,p.y,d.rad,d.dmg*mul,d.push,p.k);S.noCredit=0;
   if(d.cluster)for(let j=0;j<d.cluster;j++)proj.push({k:'seedlet',x:p.x,y:p.y-6,vx:(R()-.5)*7,vy:-3-R()*4,t:0,own:null,mul});
   if(d.runner)proj.push({k:'rootrun',x:p.x,y:p.y,vx:0,vy:0,t:0,dir:p.vx<0?-1:1,n:6,own:null,mul});
   if(d.cloud){clouds.push({x:p.x,y:TOP-55,t:0,left:16,mul});ev('cloud')}
@@ -671,7 +674,7 @@ function explode(x,y,r,dmg,push,k){
   }
 }
 function hurt(f,n){
-  if(n<=0||!f.alive)return;if(f.armor)n=Math.max(1,n-f.armor);if(f.shield){const a=Math.min(f.shield,n);f.shield-=a;n-=a;ev('shieldHit',f,a)}if(n<=0)return;if(f.team!==S.team&&S.dealt){const d=Math.min(n,f.hp);S.dealt[S.team]+=d;const c=S.cur;if(c&&c.alive&&CA(c).steal){const h=Math.min(Math.round(d*CA(c).steal),maxHp(c)-c.hp);if(h>0){c.hp+=h;ev('heal',c,h)}}}const hp0=f.hp;f.hp=Math.max(0,f.hp-n);
+  if(n<=0||!f.alive)return;if(f.armor)n=Math.max(1,n-f.armor);if(f.shield){const a=Math.min(f.shield,n);f.shield-=a;n-=a;ev('shieldHit',f,a)}if(n<=0)return;if(f.team!==S.team&&S.dealt&&!S.noCredit){const d=Math.min(n,f.hp);S.dealt[S.team]+=d;const c=S.cur;if(c&&c.alive&&CA(c).steal){const h=Math.min(Math.round(d*CA(c).steal),maxHp(c)-c.hp);if(h>0){c.hp+=h;ev('heal',c,h)}}}const hp0=f.hp;f.hp=Math.max(0,f.hp-n);
   ev('hurt',f,n,Math.min(n,hp0));
   if(f.hp<=0)kill(f);
 }
@@ -680,6 +683,29 @@ function kill(f,drown){
   ev('ko',f,drown);
 }
 function splash(x){ev('splash',x)}
+// ====== NÁHODNÉ UDÁLOSTI NA MAPĚ (Pepa 2026-12-17) ======
+// Na začátku kola (jako bonus), od MEV_FROM. kola, s pravděpodobností MEV_CHANCE. Jen přes R() -> online stejné u obou.
+const MEV_FROM=3,MEV_CHANCE=.35;
+const MAP_EVENTS=[
+  {id:'storm',name:'Vichřice',info:'silný vítr celé kolo',icon:'🌪️',col:'#7fd8ff'},
+  {id:'cones',name:'Padají šišky',info:'z nebe padá 5 šišek',icon:'🌰',col:'#d39050'},
+  {id:'quake',name:'Zemětřesení',info:'zem se otřese a popraská',icon:'💥',col:'#ff9a2e'},
+  {id:'rain',name:'Teplý déšť',info:'všechny kytky +10 životů',icon:'🌧️',col:'#6dff9a'},
+  {id:'gift',name:'Hojnost',info:'spadnou 2 bonusy navíc',icon:'🎁',col:'#ffd84a'},
+];
+function mapEvent(i){
+  const e=MAP_EVENTS[i];
+  if(e.id==='storm')S.storm=2; // tento a příští tah (celé kolo)
+  else if(e.id==='cones'){for(let j=0;j<5;j++)proj.push({k:'cone',x:120+R()*(W-240),y:-60-j*140,vx:(R()-.5)*1.5,vy:1,t:0,own:null,mul:1,ev:1})}
+  else if(e.id==='quake'){
+    for(let j=0;j<5;j++){const x=80+R()*(W-160),y=spawnY(x);if(y>0&&y<WATER-10)carve(x,y+6+R()*10,9+R()*9,false)}
+    for(const f of flowers)if(f.alive){f.gr=false;f.vy=-(1.6+R()*1.8);f.vx=(R()-.5)*2.2}
+  }
+  else if(e.id==='rain'){for(const f of flowers)if(f.alive){const n=Math.min(10,maxHp(f)-f.hp);if(n>0){f.hp+=n;ev('heal',f,n)}}}
+  else if(e.id==='gift'){const keep=S.crates.splice(0);dropCrate();dropCrate();S.crates.unshift(...keep)}
+  ev('mapev',i);
+}
+
 // ====== BONUSY (padají jednou za kolo, sebere je kdokoli, kdo na ně šlápne) ======
 const REGEN_HP=8,REGEN_T=3,SHIELD=20; // SHIELD: kolik poškození štít pohltí (Pepa 2026-12-17: nechat 20)
 const CRATES=[
@@ -766,6 +792,7 @@ const sfx={
   tick(u){osc('square',u?1250:950,u?1250:950,.045,.05)},
   sel(){osc('triangle',660,990,.07,.07)},
   jump(){osc('sine',300,620,.12,.07)},
+  mapev(id){[392,523,659].forEach((f,i)=>osc('square',f,f,.12,.05,i*.09));if(id==='quake')nz(1.4,.6,300,40);if(id==='storm')nz(1.6,.35,800,200,'bandpass',.1,.8);if(id==='rain')nz(1.6,.2,4000,2500,'bandpass',.1,.6);if(id==='cones')osc('sine',1200,300,.5,.05,.2)},
   win(){[523,659,784,1046,1318].forEach((f,i)=>osc('triangle',f,f*1.01,.3,.13,i*.11))},
 };
 const CH={o:null,g:null};
@@ -831,7 +858,7 @@ function stShot(){const s=ST.shot;if(!s)return;ST.shot=null;const T=ST.team[s.te
 function stEv(type,a,b,c){
   if(!ST||!S)return;const at=S.team;
   if(type==='fire'){stShot();const w=WEAPONS[S.wpn[at]];ST.shot={team:at,w:w.name,dmg:0};const T=ST.team[at];T.shots++;T.w[w.name]=(T.w[w.name]||0)+1}
-  else if(type==='hurt'){const f=a,n=c??b; // c = skutečně ubrané životy (bez přebytku nad zbylé HP)
+  else if(type==='hurt'&&!S.noCredit){const f=a,n=c??b; // c = skutečně ubrané životy (bez přebytku nad zbylé HP)
     if(f.team!==at){ST.team[at].dmg+=n;if(ST.shot)ST.shot.dmg+=n;if(S.cur)stF(S.cur).dmg+=n}else ST.team[at].self+=n}
   else if(type==='ko'){const f=a;ST.team[f.team].lost++;if(f.team!==at){ST.team[at].ko++;if(S.cur)stF(S.cur).ko++}}
   else if(type==='crate')ST.team[a.team].crates++;
@@ -892,6 +919,10 @@ function ev(type,a,b,c,d,e,f){
   case 'jump':a.jT=7;sfx.jump();break;
   case 'turn':sfx.turn();break;
   case 'unlock':V.unl.push({t:a,i:b,l:200});sfx.win();break;
+  case 'mapev':{V.mev={i:a,l:240};const e=MAP_EVENTS[a];sfx.mapev(e.id);
+    if(e.id==='quake')S.shake=Math.max(S.shake,14);if(e.id==='storm'||e.id==='rain'){V.flash=Math.max(V.flash,.2);V.fc=e.id==='rain'?'170,230,255':'200,240,255'}
+    if(e.id==='rain')for(let i=0;i<160;i++)addP({t:'drop',x:rnd(0,W),y:rnd(-300,0),vx:rnd(-.5,.5),vy:rnd(6,10),l:rnd(80,120),L:120,z:2});
+    break}
   case 'crate':{const fl=a,c=b,C=CRATES.find(q=>q.id===c.ty);V.fxs.push({x:c.x,y:c.y-16,t:0});pops.push({x:fl.x,y:fl.y-90,t:100,s:C.name.toUpperCase()+'!',c:C.col,big:1});
     for(let i=0;i<24;i++)addP({t:'spark',x:c.x,y:c.y-10,vx:rnd(-4,4),vy:rnd(-6,-1),l:rnd(18,34),L:34,c:'255,240,160'});
     addP({t:'glow',x:c.x,y:c.y-10,r:60,l:16,L:16,c:'255,230,140'});sfx.sel();sfx.turn();break}
@@ -1095,7 +1126,7 @@ function drawFlower(f){
   if(cur){const b=py-12+Math.sin(V.t*.15)*4;ctx.fillStyle=T.petal;ctx.shadowColor=T.petal;ctx.shadowBlur=12;
     ctx.beginPath();ctx.moveTo(x-10,b-10);ctx.lineTo(x,b-2);ctx.lineTo(x+10,b-10);ctx.lineTo(x+10,b-4);ctx.lineTo(x,b+4);ctx.lineTo(x-10,b-4);ctx.closePath();ctx.fill();ctx.shadowBlur=0}
 }
-const TRAIL={thorn:'200,255,120',seed:'255,200,90',seedlet:'255,150,70',acid:'150,255,90',drop:'150,255,90',pumpkin:'255,140,40',root:'210,150,80',rootrun:'210,150,80',bee:'255,220,60'};
+const TRAIL={cone:'210,150,80',thorn:'200,255,120',seed:'255,200,90',seedlet:'255,150,70',acid:'150,255,90',drop:'150,255,90',pumpkin:'255,140,40',root:'210,150,80',rootrun:'210,150,80',bee:'255,220,60'};
 // bonus = velké semínko, každý druh má jiný tvar a barvu; při pádu ho nese chmýří (jako pampeliška)
 function seedPath(ty){
   ctx.beginPath();
@@ -1176,6 +1207,11 @@ function drawRoot(p){
   ctx.fillStyle='#8a5a2b';ctx.strokeStyle='#3b2416';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(13,0);ctx.quadraticCurveTo(0,-7,-11,-4);ctx.lineTo(-8,0);ctx.lineTo(-11,4);ctx.quadraticCurveTo(0,7,13,0);ctx.fill();ctx.stroke();
   ctx.strokeStyle='#5fbf3a';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-9,-2);ctx.quadraticCurveTo(-15,-9,-19,-6);ctx.moveTo(-9,2);ctx.quadraticCurveTo(-15,9,-19,6);ctx.stroke();ctx.restore();
 }
+function drawCone(p){ // šiška: hnědé šupiny
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.t*.05);
+  ctx.fillStyle='#6a3e1c';ctx.beginPath();ctx.ellipse(0,0,8,12,0,0,7);ctx.fill();
+  ctx.fillStyle='#b5753a';for(let r=-2;r<=2;r++)for(let c=-1;c<=1;c++){if(Math.abs(c)+Math.abs(r)>2)continue;ctx.beginPath();ctx.ellipse(c*4.5+(r%2?2:0),r*4.5,3,2.4,0,0,7);ctx.fill()}
+  ctx.restore()}
 function drawProj(p){
   if(p.k==='rootrun'){if(p.t%9>4){ctx.save();ctx.globalCompositeOperation='lighter';glow(p.x+p.dir*24,p.y,18,'210,150,80',.35);ctx.restore()}return}
   p.tr=p.tr||[];p.tr.push(p.x,p.y);const ml=p.k==='drop'?8:p.k==='seedlet'?16:28;if(p.tr.length>ml)p.tr.splice(0,2);
@@ -1183,7 +1219,7 @@ function drawProj(p){
   for(let i=2;i<tr.length;i+=2){const a=i/tr.length;ctx.strokeStyle=`rgba(${col},${a*.55})`;ctx.lineWidth=wd*a;ctx.beginPath();ctx.moveTo(tr[i-2],tr[i-1]);ctx.lineTo(tr[i],tr[i+1]);ctx.stroke()}
   if(p.k!=='drop')glow(p.x,p.y,p.k==='seedlet'?14:26,col,.45);ctx.restore();
   const r=p.k==='thorn'?Math.atan2(p.vy,p.vx):p.k==='seed'||p.k==='seedlet'||p.k==='acid'?p.t*.15:0;
-  if(projSpr(p)){}else if(p.k==='bee')drawBee(p);else if(p.k==='root')drawRoot(p);else if(p.k==='pumpkin')drawPumpkin(p);
+  if(projSpr(p)){}else if(p.k==='bee')drawBee(p);else if(p.k==='root')drawRoot(p);else if(p.k==='pumpkin')drawPumpkin(p);else if(p.k==='cone')drawCone(p);
   else if(!sprC(p.k,p.x,p.y,r)){ctx.fillStyle='#8a5a2b';ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill()}
   if(p.k==='seed'){const t=Math.ceil((KIND.seed.fuse-p.t)/60),hot=t<=1&&V.t%10<5;
     ctx.fillStyle=hot?'#ff4757':'rgba(12,6,30,.85)';rr(p.x-11,p.y-36,22,20,7);ctx.fill();txt(t,p.x,p.y-20,`400 14px ${FONT_D}`,'#fff')}
@@ -1363,6 +1399,12 @@ function drawHud(){
   ctx.lineWidth=6;ctx.lineCap='butt';[['#5ee6ff',Math.PI,Math.PI*1.4],['#ffe14a',Math.PI*1.4,Math.PI*1.6],['#ff6b4a',Math.PI*1.6,Math.PI*2]].forEach(([c,a0,a1])=>{ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,wy+10,20,a0,a1);ctx.stroke()});
   const na=-Math.PI/2+wv*Math.PI/2;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,wy+10);ctx.lineTo(x+Math.cos(na)*17,wy+10+Math.sin(na)*17);ctx.stroke();
   txt(`VÍTR: ${(Math.abs(wv)*10).toFixed(1)} m/s ${wv>0?'→':wv<0?'←':''}`,x,wy+32,`800 ${hud2ok()?14:13}px ${FONT_U}`,hud2ok()?'#fff2c4':'#dfe8e2',hud2ok()?'#1e1008':null,4);
+  // náhodná událost na mapě
+  if(V.mev){const u=V.mev,e=MAP_EVENTS[u.i],a=Math.min(1,u.l/20,(240-u.l)/12),yy=wy+70+V.unl.length*54,nm=(e.icon+' '+e.name).toUpperCase();
+    ctx.save();ctx.globalAlpha=a;ctx.font=`900 italic 22px ${FONT_U}`;const tw=Math.max(ctx.measureText(nm).width+60,280);
+    ctx.fillStyle='rgba(18,26,30,.92)';skew(x-tw/2,yy,tw,50,12);ctx.fill();ctx.strokeStyle=e.col;ctx.lineWidth=2.5;ctx.shadowColor=e.col;ctx.shadowBlur=14;skew(x-tw/2,yy,tw,50,12);ctx.stroke();ctx.shadowBlur=0;
+    txt('UDÁLOST · '+e.info.toUpperCase(),x,yy+16,`900 italic 11px ${FONT_U}`,e.col);txt(nm,x,yy+38,`900 italic 22px ${FONT_U}`,'#fff');ctx.restore();
+    if(--u.l<=0)V.mev=null}
   // nová odemčená zbraň
   for(let i=V.unl.length-1;i>=0;i--)if(--V.unl[i].l<=0)V.unl.splice(i,1);
   V.unl.forEach((u,j)=>{const a=Math.min(1,u.l/20,(200-u.l)/12),yy=wy+70+j*54,TT=TEAMS[u.t],nm=WEAPONS[u.i].name.toUpperCase();
@@ -1473,7 +1515,7 @@ function start(){
   AI.lvl=+$('ai').value;AI.key='';const n2=$('n2').value.trim();
   last={ai:AI.lvl,n1:$('n1').value.trim()||'Hráč 1',n2:AI.lvl&&(!n2||n2==='Hráč 2')?'Počítač':n2||'Hráč 2',per:+$('per').value,map:$('map').value,c1:$('c1').value,c2:$('c2').value,nc:$('nChar').value};
   try{localStorage.setItem('kvetiny-menu',JSON.stringify(last))}catch(e){}
-  $('menu').hidden=true;$('over').hidden=true;V.unl=[];newGame(last.n1,last.n2,last.per,Math.floor(Math.random()*1e9),pickMap(last.map),[last.c1,last.c2]);cv.focus();
+  $('menu').hidden=true;$('over').hidden=true;V.unl=[];V.mev=null;newGame(last.n1,last.n2,last.per,Math.floor(Math.random()*1e9),pickMap(last.map),[last.c1,last.c2]);cv.focus();
 }
 $('menuForm').addEventListener('submit',e=>{e.preventDefault();AC();start()});
 $('again').addEventListener('click',()=>NET.on?netAgain():start());
@@ -1576,7 +1618,7 @@ function netLost(){
 function netBegin(m){
   NET.on=true;NET.g=m.g;NET.q=[];NET.out=[];NET.hs={};NET.wait=0;NET.desync=false;
   $('net').hidden=true;$('menu').hidden=true;$('over').hidden=true;$('again').hidden=false;$('rm').hidden=true;RM.asked=false;
-  V.unl=[];newGame(m.n1,m.n2,m.per,m.seed,m.map||'kopce',m.ch);cv.focus();
+  V.unl=[];V.mev=null;newGame(m.n1,m.n2,m.per,m.seed,m.map||'kopce',m.ch);cv.focus();
 }
 function hostStart(){
   const m={t:'start',g:NET.g+1,seed:Math.floor(Math.random()*1e9),n1:NET.name,n2:NET.opp,per:NET.per,map:pickMap(NET.map),ch:[chOk(NET.ch,'ruze'),NET.oppCh||'slunecnice']};
@@ -1743,7 +1785,7 @@ function frame(now){
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game={NET,get S(){return S},get flowers(){return flowers},get proj(){return proj},tick,newGame,keys,hurt,startTurn};
+window.__game={NET,get S(){return S},get flowers(){return flowers},get proj(){return proj},tick,newGame,keys,hurt,startTurn,mapEvent};
 }
 </script>
 </body>
