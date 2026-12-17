@@ -500,7 +500,7 @@ function newGame(n1,n2,per,seed,map,ch){
     let x=x0,y=spawnY(x);for(let k=0;k<40&&(y<0||y>WATER-30);k++){x=140+((x+37-140)%(W-280));y=spawnY(x)}
     const t=i%2,C=CHARS[ch[t]];flowers.push({team:t,sp:ch[t],name:t&&ch[0]===ch[1]?C.names[3-(i>>1)]:C.names[i>>1],x,y,vx:0,vy:0,hp:C.hp||100,armor:C.armor||0,alive:true,dead:null,face:x<W/2?1:-1,gr:true,aim:.6,anim:R()*6});
   });
-  S={state:'aim',storm:0,noCredit:0,team:R()<.5?0:1,idx:[0,0],wpn:[0,0],tick:0,shake:0,wind:0,map,turns:[0,0],dealt:[0,0],ammo:[0,0],boost:[1,1],crates:[],first:0,ok:[WEAPONS.map(w=>!w.un),WEAPONS.map(w=>!w.un)]};
+  S={state:'aim',storm:0,tw:0,tph:0,noCredit:0,team:R()<.5?0:1,idx:[0,0],wpn:[0,0],tick:0,shake:0,wind:0,map,turns:[0,0],dealt:[0,0],ammo:[0,0],boost:[1,1],crates:[],first:0,ok:[WEAPONS.map(w=>!w.un),WEAPONS.map(w=>!w.un)]};
   V.thp=[null,null];S.first=S.team;stNew();
   startTurn();
 }
@@ -529,7 +529,7 @@ function startTurn(){
   if(!avail(S.team,S.wpn[S.team]))S.wpn[S.team]=0;
   Object.assign(S,{state:'aim',timer:TURN,move:Math.round((S.turns[S.team]===1?MOVE*2:MOVE)*(CA(S.cur).move||1)),power:0,charging:false,lock:true,banner:100,settleT:0,quiet:0,
     wind:Math.round((R()*2-1)*10)/10});
-  if(S.storm>0){S.storm--;S.wind=(S.wind<0?-1:1)*Math.round((14+R()*6))/10} // vichřice: vítr 1,4 až 2,0 (14 až 20 m/s)
+  S.tw=S.storm>0?1:0;if(S.storm>0)S.storm--; // tornádo: tento tah se vítr točí (viz tick)
   ev('turn');
 }
 function toSettle(){S.state='settle';S.quiet=0;S.settleT=0;S.charging=false}
@@ -540,6 +540,7 @@ function gameOver(t){S.state='over';const w=document.getElementById('win');w.tex
 // ev(...) volá jen kosmetiku (částice, zvuk), stav hry nemění.
 function tick(inp){
   S.tick++;const f=S.cur;
+  if(S.tw)S.wind=Math.round(Math.sin(S.tick*TORN_W+S.tph)*TORN_A*100)/100; // tornádo: vítr se mění i během letu (jen z čísla ticku -> online stejné)
   if(S.state==='aim'||S.state==='retreat'){
     if(S.state==='aim'){if(--S.timer<=0)toSettle()}else if(--S.retreat<=0)toSettle();
     if(f.alive&&f.gr&&S.state!=='settle'&&!S.charging){
@@ -686,8 +687,9 @@ function splash(x){ev('splash',x)}
 // ====== NÁHODNÉ UDÁLOSTI NA MAPĚ (Pepa 2026-12-17) ======
 // Na začátku kola (jako bonus), od MEV_FROM. kola, s pravděpodobností MEV_CHANCE. Jen přes R() -> online stejné u obou.
 const MEV_FROM=3,MEV_CHANCE=.35;
+const TORN_A=1.8,TORN_W=2*Math.PI/100; // tornádo: max vítr 18 m/s, celé otočení sem a tam za 100 ticků (~1,7 s)
 const MAP_EVENTS=[
-  {id:'storm',name:'Vichřice',info:'silný vítr celé kolo',icon:'🌪️',col:'#7fd8ff'},
+  {id:'storm',name:'Tornádo',info:'vítr se otáčí i během letu',icon:'🌪️',col:'#7fd8ff'},
   {id:'cones',name:'Padají šišky',info:'z nebe padá 5 šišek',icon:'🌰',col:'#d39050'},
   {id:'quake',name:'Zemětřesení',info:'zem se otřese a popraská',icon:'💥',col:'#ff9a2e'},
   {id:'rain',name:'Teplý déšť',info:'všechny kytky +10 životů',icon:'🌧️',col:'#6dff9a'},
@@ -695,7 +697,7 @@ const MAP_EVENTS=[
 ];
 function mapEvent(i){
   const e=MAP_EVENTS[i];
-  if(e.id==='storm')S.storm=2; // tento a příští tah (celé kolo)
+  if(e.id==='storm'){S.storm=2;S.tph=R()*6.283} // tento a příští tah (celé kolo)
   else if(e.id==='cones'){for(let j=0;j<5;j++)proj.push({k:'cone',x:120+R()*(W-240),y:-60-j*140,vx:(R()-.5)*1.5,vy:1,t:0,own:null,mul:1,ev:1})}
   else if(e.id==='quake'){
     for(let j=0;j<5;j++){const x=80+R()*(W-160),y=spawnY(x);if(y>0&&y<WATER-10)carve(x,y+6+R()*10,9+R()*9,false)}
@@ -813,6 +815,8 @@ function loops(){
   loopSnd('bee',proj.some(p=>p.k==='bee'),a=>{const g=a.createGain(),fl=a.createBiquadFilter(),src=[];fl.type='bandpass';fl.frequency.value=900;fl.Q.value=2;
     for(const f of [190,203,221]){const o=a.createOscillator(),lfo=a.createOscillator(),lg=a.createGain();o.type='sawtooth';o.frequency.value=f;lfo.frequency.value=11+f%7;lg.gain.value=14;lfo.connect(lg).connect(o.frequency);o.connect(fl);o.start();lfo.start();src.push(o,lfo)}
     fl.connect(g).connect(SND.m);return {g,src,v:.07}});
+  loopSnd('torn',tornOn(),a=>{const g=a.createGain(),fl=a.createBiquadFilter(),s=a.createBufferSource();s.buffer=SND.nb;s.loop=true;fl.type='bandpass';fl.frequency.value=420;fl.Q.value=.9;
+    s.connect(fl).connect(g).connect(SND.m);s.start();return {g,src:[s],v:.16}});
   loopSnd('rain',clouds.length>0,a=>{const g=a.createGain(),fl=a.createBiquadFilter(),s=a.createBufferSource();s.buffer=SND.nb;s.loop=true;fl.type='bandpass';fl.frequency.value=2600;fl.Q.value=.6;
     s.connect(fl).connect(g).connect(SND.m);s.start();return {g,src:[s],v:.12}});
 }
@@ -1207,6 +1211,16 @@ function drawRoot(p){
   ctx.fillStyle='#8a5a2b';ctx.strokeStyle='#3b2416';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(13,0);ctx.quadraticCurveTo(0,-7,-11,-4);ctx.lineTo(-8,0);ctx.lineTo(-11,4);ctx.quadraticCurveTo(0,7,13,0);ctx.fill();ctx.stroke();
   ctx.strokeStyle='#5fbf3a';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-9,-2);ctx.quadraticCurveTo(-15,-9,-19,-6);ctx.moveTo(-9,2);ctx.quadraticCurveTo(-15,9,-19,6);ctx.stroke();ctx.restore();
 }
+const tornOn=()=>!!(S&&S.tw&&S.state!=='menu'&&S.state!=='over');
+function drawTornado(){ // jen vzhled: průsvitný vír, který se plazí po mapě podle větru
+  V.tx=(V.tx??W/2)+S.wind*1.2;if(V.tx<100)V.tx=100;if(V.tx>W-100)V.tx=W-100;
+  const bx=V.tx,top=TOP-120,bot=spawnY(bx|0)>0?spawnY(bx|0):WATER;ctx.save();
+  for(let i=0;i<22;i++){const q=i/21,y=bot-(bot-top)*q,w=14+q*q*150,sx=bx+Math.sin(V.t*.09+q*5)*18*q+Math.sin(V.t*.05)*10;
+    ctx.globalAlpha=.32+.25*(1-q);ctx.strokeStyle=i%2?'#e6f2f7':'#7d93a0';ctx.lineWidth=4+q*7;ctx.beginPath();ctx.ellipse(sx,y,w,6+q*10,0,(V.t*.2+i)%6.28,((V.t*.2+i)%6.28)+4.2);ctx.stroke()}
+  ctx.globalAlpha=.8;ctx.fillStyle='#6b4a2a';for(let i=0;i<10;i++){const a=V.t*.15+i*.63,r=30+((i*37)%90),y=bot-(i*41%(bot-top));ctx.fillRect(bx+Math.cos(a)*r,y+Math.sin(a)*6,3,3)}
+  ctx.restore();
+  if(!(V.t%3))addP({t:'deb',x:bx+rnd(-30,30),y:bot-rnd(0,20),vx:rnd(-3,3),vy:rnd(-5,-2),l:rnd(30,50),L:50,z:rnd(2,4),r:rnd(0,6),vr:rnd(-.3,.3),c:SOIL[0]});
+}
 function drawCone(p){ // šiška: hnědé šupiny
   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.t*.05);
   ctx.fillStyle='#6a3e1c';ctx.beginPath();ctx.ellipse(0,0,8,12,0,0,7);ctx.fill();
@@ -1465,7 +1479,7 @@ function draw(){
   ctx.save();ctx.translate(W/2,H/2);ctx.scale(Z,Z);ctx.translate(-V.cx,-V.cy);
   for(const a of V.amb){ctx.fillStyle=a.c;ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(a.x,a.y,a.s,a.s*.45,V.t*.03+a.ph,0,7);ctx.fill()}ctx.globalAlpha=1;
   ctx.drawImage(tcv,0,0);
-  clouds.forEach(drawCloud);(S.crates||[]).forEach(drawCrate);flowers.forEach(drawFlower);
+  if(tornOn())drawTornado();clouds.forEach(drawCloud);(S.crates||[]).forEach(drawCrate);flowers.forEach(drawFlower);
   drawParts(false);drawFxAnims();proj.forEach(drawProj);
   ctx.save();ctx.globalCompositeOperation='lighter';drawParts(true);ctx.restore();
   drawWater();drawAim();

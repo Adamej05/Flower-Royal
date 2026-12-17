@@ -143,7 +143,7 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 
 ## Náhodné události na mapě (2026-12-17)
 - Sekce `// ====== NÁHODNÉ UDÁLOSTI NA MAPĚ ======`. Na začátku kola (spolu s bonusem), od `MEV_FROM` = 3. kola, s pravděpodobností `MEV_CHANCE` = 35 %. Jen přes `R()`, takže online stejné.
-- `MAP_EVENTS`: **Vichřice** (`S.storm`, vítr 14 až 20 m/s celé kolo), **Padají šišky** (5× `cone`, rad 22, dmg 14), **Zemětřesení** (5 prasklin `carve`, kytky nadskočí), **Teplý déšť** (všichni +10 životů), **Hojnost** (2 bonusy navíc, i nad limit 3).
+- `MAP_EVENTS`: **Tornádo** (Pepa: místo vichřice; `S.storm` = 2 tahy = celé kolo pro oba hráče, `S.tw` aktivní tah; vítr se v `tick()` mění podle čísla ticku `sin(tick*TORN_W+S.tph)*TORN_A`, max 18 m/s, sem a tam za ~1,7 s, takže se mění i během letu; vír `drawTornado()` a hučení jen kosmetika), **Padají šišky** (5× `cone`, rad 22, dmg 14), **Zemětřesení** (5 prasklin `carve`, kytky nadskočí), **Teplý déšť** (všichni +10 životů), **Hojnost** (2 bonusy navíc, i nad limit 3).
 - Poškození z událostí se nepočítá do odemykání ani statistik (`p.ev` -> `S.noCredit`). Oznámení pod větroměrem (`V.mev`), zvuk `sfx.mapev`.
 - Test: `__game.mapEvent(i)` spustí událost ručně.
 
