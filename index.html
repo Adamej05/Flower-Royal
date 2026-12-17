@@ -359,13 +359,14 @@ const edge=(x,k=1.6)=>{const e=Math.min(x,W-1-x);return e<140?(140-e)*k:0};
 function genTerrain(map){
   CURMAP=map;mask.fill(0);
   if(map==='ostrovy'){
-    // 4 až 5 ostrovů z vody, mezi nimi voda, nad průlivy plovoucí ostrůvky
-    const n=4+Math.floor(R()*2),ws=waves(2,15,30,.006,.01);
+    // 4 ostrovy z vody: široké a nahoře skoro ploché (dá se po nich chodit a stát), úzké průlivy, nad nimi plovoucí ostrůvky
+    // (Pepa 2026-12-17: dřív to byly úzké špičaté kopce, nedalo se hýbat ani trefit)
+    const n=4,ws=waves(2,8,16,.006,.012),seg=(W-160)/n;
     for(let i=0;i<n;i++){
-      const cx=150+(W-300)*(i+.5)/n+(R()-.5)*60,hw=95+R()*55,top=H*.52+R()*H*.16;
-      for(let x=Math.max(0,Math.floor(cx-hw));x<Math.min(W,cx+hw);x++){const d=Math.abs(x-cx)/hw;column(x,top+Math.pow(d,3)*260+wsum(ws,x)*.6)}
+      const cx=80+seg*(i+.5)+(R()-.5)*30,hw=seg*(.4+R()*.05),top=H*.6+R()*H*.07;
+      for(let x=Math.max(0,Math.floor(cx-hw));x<Math.min(W,cx+hw);x++){const d=Math.abs(x-cx)/hw,sh=d<.55?0:Math.pow((d-.55)/.45,1.7)*210;column(x,top+sh+wsum(ws,x)*.5)}
     }
-    islands(3,TOP+40,H*.56);
+    islands(3,TOP+60,H*.55);
   }else if(map==='kanon'){
     // vysoké plošiny po stranách, hluboké údolí uprostřed, přes něj rozbitý most
     const ws=waves(3,10,25,.004,.01),L=W*(.3+R()*.05),Rr=W*(.7-R()*.05),hi=H*.47+R()*30,lo=H*.8;
@@ -578,7 +579,8 @@ function newGame(n1,n2,per,seed,map,ch){
   for(let i=0;i<n;i++)slots.push(140+(W-280)*(i+.5)/n+(R()-.5)*60);
   for(let i=n-1;i>0;i--){const j=Math.floor(R()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
   slots.forEach((x0,i)=>{
-    let x=x0,y=spawnY(x);for(let k=0;k<40&&(y<0||y>WATER-30);k++){x=140+((x+37-140)%(W-280));y=spawnY(x)}
+    const bad=(x,y)=>y<0||y>WATER-30||Math.abs(spawnY(x-8)-y)>10||Math.abs(spawnY(x+8)-y)>10; // ne do vody ani na strmý svah
+    let x=x0,y=spawnY(x);for(let k=0;k<60&&bad(x,y);k++){x=140+((x+37-140)%(W-280));y=spawnY(x)}
     const t=i%2,sp=ch[t][i>>1],C=CHARS[sp],nm=C.names.find(q=>!used.has(q))||C.names[0];used.add(nm);flowers.push({team:t,sp,name:nm,x,y,vx:0,vy:0,hp:C.hp||100,armor:C.armor||0,alive:true,had:0,dead:null,face:x<W/2?1:-1,gr:true,aim:.6,anim:R()*6});
   });
   S={state:'aim',storm:0,tw:0,tph:0,noCredit:0,team:R()<.5?0:1,idx:[0,0],wpn:[0,0],tick:0,shake:0,wind:0,map,turns:[0,0],dealt:[0,0],ammo:[0,0],boost:[1,1],crates:[],first:0,ok:[WEAPONS.map(w=>!w.un),WEAPONS.map(w=>!w.un)]};
