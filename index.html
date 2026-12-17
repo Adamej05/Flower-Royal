@@ -1482,7 +1482,7 @@ function drawHud(){
   if(f&&f.alive&&(S.state==='aim'||S.state==='retreat')){
     const BR=[],ex=(f.armor||0)-(CA(f).armor||0); // sebrané bonusy (štít zvlášť, fialově)
     if(ex>0)BR.push(['🪵 Brnění +'+ex+': každý zásah o '+f.armor+' menší','#c9a36a']);
-    if(f.regen>0)BR.push(['🌱 Regenerace: +'+REGEN_HP+' životů ještě '+f.regen+' tahy','#5fe08a']);
+    if(f.regen>0)BR.push(['🌱 Regenerace: +'+REGEN_HP+' životů ještě '+f.regen+(f.regen===1?' tah':f.regen<5?' tahy':' tahů'),'#5fe08a']);
     if(S.boost[f.team]>1)BR.push(['💥 Síla: další výstřel ×1,5 poškození','#ff9a2e']);
     if(f.shield>0)BR.push(['🛡️ ŠTÍT: pohltí ještě '+f.shield+' poškození','#b18cff',1]);
     const AB=(CA(f).abil?26:0)+BR.length*24,cx=hud2ok()?34:16,cy=(hud2ok()?H-140:H-124)-AB;if(hud2ok())slate(cx-2,cy-4,306,128+AB,TEAMS[f.team].rgb,false);else slate(cx,cy,300,110+AB,TEAMS[f.team].rgb,false,14);portrait(speciesOf(f),cx+10,cy+10,70,TEAMS[f.team].rgb,false);
