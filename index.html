@@ -219,7 +219,7 @@ const waves=(n,a0,a1,f0,f1)=>Array.from({length:n},(_,i)=>({a:(R()*(a1-a0)+a0)/(
 const wsum=(ws,x)=>ws.reduce((h,w)=>h+Math.sin(x*w.f+w.p)*w.a,0);
 const edge=(x,k=1.6)=>{const e=Math.min(x,W-1-x);return e<140?(140-e)*k:0};
 function genTerrain(map){
-  mask.fill(0);
+  CURMAP=map;mask.fill(0);
   if(map==='ostrovy'){
     // 4 až 5 ostrovů z vody, mezi nimi voda, nad průlivy plovoucí ostrůvky
     const n=4+Math.floor(R()*2),ws=waves(2,15,30,.006,.01);
@@ -265,9 +265,17 @@ function genTerrain(map){
   for(let y=0;y<TOP;y++)for(let x=0;x<W;x++)mask[y*W+x]=0;
   cR=mkRng(COS);paintTerrain();paintBg();
 }
+// GRAFIKA MAP (Pepovy textury z Gemini): textura země + horní okraj pro každou mapu, assets/mapy.webp
+const MAP_ART={"kopce":{"base":81,"tex":[0,0,256,256],"top":[0,512,512,293]},"ostrovy":{"base":60,"tex":[256,0,256,256],"top":[0,807,512,288]},"kanon":{"base":69,"tex":[512,0,256,256],"top":[0,1097,512,263]},"veze":{"base":64,"tex":[768,0,256,256],"top":[0,1362,512,319]},"jeskyne":{"base":102,"tex":[0,256,256,256],"top":[0,1683,512,316]}},TOPK=.32;let CURMAP='kopce';
+const MAPIMG=new Image(),TEXD={};
+MAPIMG.onload=()=>{const c=mk(256,256),g=c.getContext('2d');
+  for(const k in MAP_ART){const t=MAP_ART[k].tex;g.clearRect(0,0,256,256);g.drawImage(MAPIMG,t[0],t[1],t[2],t[3],0,0,256,256);TEXD[k]=g.getImageData(0,0,256,256).data}
+  cR=mkRng(COS);paintTerrain()}; // překreslí aktuální mapu, až se obrázek načte
+MAPIMG.src='assets/mapy.webp?v=1';
 // barvy zeminy: [hloubka 0..1] -> rgb
 const lerp=(a,b,t)=>a+(b-a)*t;
 function paintTerrain(){
+  const TD=TEXD[CURMAP],TOPA=TD&&MAP_ART[CURMAP];
   const img=tctx.createImageData(W,H),d=img.data,bel=new Int16Array(H);
   for(let x=0;x<W;x++){
     let b=0;for(let y=H-1;y>=0;y--){b=mask[y*W+x]?b+1:0;bel[y]=b}
@@ -277,7 +285,8 @@ function paintTerrain(){
     for(let y=0;y<H;y++){
       const i=y*W+x;if(!mask[i]){dep=0;continue}dep++;
       const n=1+(hsh(x,y)-.5)*.16;let r,g,b2;
-      if(dep<=2){r=222;g=255;b2=140}
+      if(TD){let tx=x%512,ty=y%512;if(tx>255)tx=511-tx;if(ty>255)ty=511-ty;const q=(ty*256+tx)*4,k=1-Math.min(.3,Math.max(0,y-TOP)/1400);r=TD[q]*k;g=TD[q+1]*k;b2=TD[q+2]*k}
+      else if(dep<=2){r=222;g=255;b2=140}
       else if(dep<fr){const t=(dep-2)/(fr-2);r=lerp(146,62,t);g=lerp(220,138,t);b2=lerp(70,40,t)}
       else if(dep<fr+3){r=62;g=60;b2=30}
       else{
@@ -293,6 +302,10 @@ function paintTerrain(){
       const o=i*4;d[o]=r*n*sh;d[o+1]=g*n*sh;d[o+2]=b2*n*sh;d[o+3]=255}
   }
   tctx.putImageData(img,0,0);
+  if(TOPA){const t=TOPA.top,b=TOPA.base*TOPK,h=t[3]*TOPK,sw=t[2];
+    for(let x=0;x<W;x++){let c=Math.floor(x/TOPK)%(sw*2);if(c>=sw)c=sw*2-1-c;
+      for(let y=TOP;y<WATER;y++)if(mask[y*W+x]&&!mask[(y-1)*W+x])tctx.drawImage(MAPIMG,t[0]+c,t[1],1/TOPK,t[3],x,y-b,1,h)}
+    return}
   // ozdoby na povrchu: tráva, kytičky, houby, kameny
   tctx.save();tctx.globalCompositeOperation='source-atop';tctx.lineCap='round';
   for(let x=10;x<W-10;x+=30+Math.floor(cR()*70)){let y=0;while(y<H&&!mask[y*W+x])y++;if(y>=WATER-30)continue;

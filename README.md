@@ -90,3 +90,9 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - **Dočasná grafika (2026-12-16)**: sekce `// ====== SPRITY ======`. SVG z `grafika/placeholder/` vložené do `SPR_SRC` (bez metadat), předkreslené do canvasu. Druhy: tým 0 růže + masožravka, tým 1 slunečnice + kaktus (`SPECIES`, kosmetické pole `f.sp`, není v `stateHash`). `drawFlowerSpr()`, `drawProj()` a ikony zbraní je používají; dokud se nenačtou, kreslí se původní kód. Výměna za PNG: do `SPR_SRC[klíč]` dej URL/data URL, velikost v `SPR_SIZE`.
 - **Grafika (krok 3)**: kreslení květin je v `drawFlower()`, střel v `drawProj()`, pozadí v `paintBg()`, textura země v `paintTerrain()`. Sprity nahradí tyto funkce; hitbox květiny: nohy v (x,y), střed hlavy ~ (x, y-20), výška ~ 40 px.
 - Test: `/home/claude/t/test.mjs` (Playwright, lokální, nemusí přežít) spouští hru, střílí a simuluje celou hru přes `__game.tick`.
+
+## Textury map (2026-12-17)
+- Zdroj: Pepův list z Gemini (5 sloupců: kopce, ostrovy, kanon, veze, jeskyne; nahoře textura země, dole horní okraj s trávou/kameny na černém pozadí).
+- `nastroje/build_mapy.py` list rozřeže, okraje zprůhlední a uloží `assets/mapy.webp` + JSON pro `MAP_ART` v index.html.
+- `paintTerrain()` bere barvu země z textury mapy (zrcadlené dlaždice 256 px, mírné ztmavení do hloubky) a na každý povrch kreslí horní okraj (`TOPK` = měřítko). Bez načteného obrázku se kreslí původní procedurální zemina.
+- Pozadí map zatím chybí (čeká na grafiku).
