@@ -106,3 +106,9 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Každý hráč si v menu vybere postavu, celý jeho tým jsou tyto kytky. Online posílá host i host-hráč svou volbu (`hello.ch`, `start.ch`).
 - Nové semínko Regenerace: +8 životů na začátku 3 dalších tahů týmu (`REGEN_HP`, `REGEN_T`), obrázek `assets/ikony/pytel.webp`.
 - Ikony zbraní, zámek a jedovatý mrak z Pepových listů: `nastroje/build_ikony.py` -> `assets/ikony/*.webp`, `assets/mrak.webp` (`MRAK_META`). Tulipán a bodlák přidány do `nastroje/build_chibi.py`.
+
+## Střely, efekty, hrob, nové mapy (2026-12-17)
+- `nastroje/build_fx.py` -> `assets/fx.webp` + `FX_META`: střely (trn, bomba, semínko, lahvička, kapka, včela, dýně, kořen + rezervní), efekty po 4 snímcích (vyb, kys, zab, kour), hrob, duch, semínko Regenerace.
+- Kreslení: `projSpr()` (střely), `fxAdd()`/`drawFxAnims()` (výbuch, cákanec, záblesk zásahu, kouř, duch po K.O.), hrob po animaci smrti. Bez načteného obrázku zůstává kreslení kódem.
+- Nové mapy: Zasněžený les (`zima`, tvar jako kopce) a Krystalová jeskyně (`krystaly`, tvar jako jeskyně); zimní textury `assets/mapy_zima.webp` (build_mapy.py s parametry). Kaňon má pozadí.
+- Zdroje přejmenované v /mnt/project-files/grafika/chibi/ (strely_sheet, efekty_sheet, hrob_duch, seminka_regen_srdce, mapy_zima_textury, pozadi_*).
