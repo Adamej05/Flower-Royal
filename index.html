@@ -1477,32 +1477,36 @@ function drawHud(){
     const ic=WIMG[WEAPONS[u.i].id];if(ic&&ic.complete&&ic.naturalWidth)ctx.drawImage(ic,x-tw/2+18,yy+6,34,34);
     txt('NOVÁ ZBRAŇ · '+(TT.name||'').toUpperCase(),x+20,yy+17,`900 italic 11px ${FONT_U}`,TT.petal);
     txt(nm,x+20,yy+39,`900 italic 22px ${FONT_U}`,'#fff');ctx.restore()});
-  // karta aktuální postavy (vlevo dole)
+  // karta aktuální postavy (vlevo dole): velké písmo, aby se dalo přečíst i na menší obrazovce (ovládání je v liště nahoře)
   const f=S.cur;
   if(f&&f.alive&&(S.state==='aim'||S.state==='retreat')){
     const BR=[],ex=(f.armor||0)-(CA(f).armor||0); // sebrané bonusy (štít zvlášť, fialově)
-    if(ex>0)BR.push(['🪵 Brnění +'+ex+': každý zásah o '+f.armor+' menší','#c9a36a']);
-    if(f.regen>0)BR.push(['🌱 Regenerace: +'+REGEN_HP+' životů ještě '+f.regen+(f.regen===1?' tah':f.regen<5?' tahy':' tahů'),'#5fe08a']);
-    if(S.boost[f.team]>1)BR.push(['💥 Síla: další výstřel ×1,5 poškození','#ff9a2e']);
-    if(f.shield>0)BR.push(['🛡️ ŠTÍT: pohltí ještě '+f.shield+' poškození','#b18cff',1]);
-    const AB=(CA(f).abil?26:0)+BR.length*24,cx=hud2ok()?34:16,cy=(hud2ok()?H-140:H-124)-AB;if(hud2ok())slate(cx-2,cy-4,306,128+AB,TEAMS[f.team].rgb,false);else slate(cx,cy,300,110+AB,TEAMS[f.team].rgb,false,14);portrait(speciesOf(f),cx+10,cy+10,70,TEAMS[f.team].rgb,false);
-    const h2=hud2ok(),OL=h2?'#1e1008':null,cf=h2?'#fff2c4':'#dfe8e2';
-    txt(f.name.toUpperCase(),cx+92,cy+28,`900 italic 20px ${FONT_U}`,TEAMS[f.team].petal,OL,5,'left');
-    const p=S.charging?S.power:0;txt(`SÍLA: ${Math.round(p*100)} %`,cx+92,cy+48,`800 ${h2?13:12}px ${FONT_U}`,cf,OL,4,'left');
-    ctx.fillStyle='rgba(0,0,0,.5)';rr(cx+92,cy+54,190,9,4);ctx.fill();const g=ctx.createLinearGradient(cx+92,0,cx+282,0);g.addColorStop(0,'#5ee6ff');g.addColorStop(.5,'#ffe14a');g.addColorStop(1,'#ff4757');
-    ctx.fillStyle=g;ctx.fillRect(cx+93,cy+55,188*p,7);
-    const mv=Math.min(1,S.move/((S.mo?MOVE*2:MOVE)*(CA(f).move||1)));txt(`POHYB: ${Math.round(mv*100)} %`,cx+92,cy+78,`800 ${h2?13:12}px ${FONT_U}`,mv>0?cf:'#ff6b7a',OL,4,'left');
-    ctx.fillStyle='rgba(0,0,0,.5)';rr(cx+92,cy+84,190,9,4);ctx.fill();ctx.fillStyle=mv>.25?TEAMS[f.team].petal:'#ff4757';ctx.fillRect(cx+93,cy+85,188*mv,7);
-    txt(TOUCH?'TÁHNI PO HŘE = MÍŘENÍ   ◀ ▶ CHŮZE':'↑↓ MÍŘENÍ   ENTER SKOK   ← → CHŮZE',cx+92,cy+104,`800 11px ${FONT_U}`,h2?'#ffe9b0':'#9fb2a8',OL,4,'left');
-    // schopnost postavy: název + co dělá, přes celou šířku karty
-    if(CA(f).abil){const C=CA(f),t1='★ '+C.abil+': ',t2=C.info;let fs=14;for(;fs>9;fs--){ctx.font=`800 ${fs}px ${FONT_U}`;if(ctx.measureText(t1+t2).width<=278)break}
-      ctx.fillStyle='rgba(0,0,0,.35)';rr(cx+8,cy+113,284,22,6);ctx.fill();
-      ctx.font=`800 ${fs}px ${FONT_U}`;const w1=ctx.measureText(t1).width;
-      txt(t1,cx+14,cy+129,`800 ${fs}px ${FONT_U}`,'#ffe14a',OL,4,'left');txt(t2,cx+14+w1,cy+129,`800 ${fs}px ${FONT_U}`,h2?'#fff2c4':'#fff',OL,4,'left')}
+    if(ex>0)BR.push(['🪵 Brnění +'+ex+': zásah o '+f.armor+' menší','#e0bc80']);
+    if(f.regen>0)BR.push(['🌱 Regenerace: +'+REGEN_HP+' HP, ještě '+f.regen+(f.regen===1?' tah':f.regen<5?' tahy':' tahů'),'#6ff09a']);
+    if(S.boost[f.team]>1)BR.push(['💥 Síla: další výstřel ×1,5','#ffaa44']);
+    if(f.shield>0)BR.push(['🛡️ ŠTÍT: pohltí ještě '+f.shield+' poškození','#c7aaff',1]);
+    const h2=hud2ok(),OL=h2?'#1e1008':'#0b1216',cf=h2?'#fff2c4':'#eef4ef',CW=440,IW=CW-28,C=CA(f);
+    // schopnost: zalomení do řádků
+    const AF=`800 19px ${FONT_U}`,al=[];if(C.abil){ctx.font=AF;let line='';for(const wd=('★ '+C.abil+': '+C.info).split(' ');wd.length;){const w=wd.shift(),t=line?line+' '+w:w;if(ctx.measureText(t).width>IW&&line){al.push(line);line=w}else line=t}if(line)al.push(line)}
+    const HH=118+(al.length?al.length*25+14:0)+BR.length*34+(BR.length?6:0),cx=h2?34:16,cy=H-(h2?20:14)-HH;
+    if(h2)slate(cx-2,cy-4,CW+6,HH+8,TEAMS[f.team].rgb,false);else slate(cx,cy,CW,HH,TEAMS[f.team].rgb,false,14);
+    portrait(speciesOf(f),cx+12,cy+12,92,TEAMS[f.team].rgb,false);
+    const bx=cx+118,bw=CW-118-16;
+    txt(f.name.toUpperCase(),bx,cy+36,`900 italic 28px ${FONT_U}`,TEAMS[f.team].petal,OL,6,'left');
+    const p=S.charging?S.power:0;txt(`SÍLA: ${Math.round(p*100)} %`,bx,cy+62,`800 18px ${FONT_U}`,cf,OL,5,'left');
+    ctx.fillStyle='rgba(0,0,0,.5)';rr(bx,cy+68,bw,11,5);ctx.fill();const g=ctx.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'#5ee6ff');g.addColorStop(.5,'#ffe14a');g.addColorStop(1,'#ff4757');
+    ctx.fillStyle=g;ctx.fillRect(bx+1,cy+69,(bw-2)*p,9);
+    const mv=Math.min(1,S.move/((S.mo?MOVE*2:MOVE)*(C.move||1)));txt(`POHYB: ${Math.round(mv*100)} %`,bx,cy+98,`800 18px ${FONT_U}`,mv>0?cf:'#ff6b7a',OL,5,'left');
+    ctx.fillStyle='rgba(0,0,0,.5)';rr(bx,cy+104,bw,11,5);ctx.fill();ctx.fillStyle=mv>.25?TEAMS[f.team].petal:'#ff4757';ctx.fillRect(bx+1,cy+105,(bw-2)*mv,9);
+    let y=cy+124;
+    if(al.length){ctx.fillStyle='rgba(0,0,0,.38)';rr(cx+8,y,CW-16,al.length*25+8,8);ctx.fill();
+      al.forEach((t,k)=>txt(t,cx+16,y+24+k*25,AF,k===0?'#ffe14a':'#fff6df',OL,5,'left'));
+      // první řádek: název schopnosti žlutě, zbytek bíle
+      y+=al.length*25+14}
     // sebrané bonusy, každý svůj řádek; štít má fialový rámeček, aby se nepletl s brněním
-    BR.forEach(([t,c,sh],k)=>{const y=cy+113+(CA(f).abil?26:0)+k*24;let fs=13;for(;fs>9;fs--){ctx.font=`800 ${fs}px ${FONT_U}`;if(ctx.measureText(t).width<=272)break}
-      ctx.fillStyle=sh?'rgba(90,47,160,.55)':'rgba(0,0,0,.35)';rr(cx+8,y,284,22,6);ctx.fill();if(sh){ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.stroke()}
-      ctx.fillStyle=c;rr(cx+8,y,4,22,2);ctx.fill();txt(t,cx+16,y+16,`800 ${fs}px ${FONT_U}`,sh?'#e6dcff':c,OL,4,'left')});
+    BR.forEach(([t,c,sh])=>{let fs=19;for(;fs>14;fs--){ctx.font=`800 ${fs}px ${FONT_U}`;if(ctx.measureText(t).width<=IW-8)break}
+      ctx.fillStyle=sh?'rgba(90,47,160,.6)':'rgba(0,0,0,.38)';rr(cx+8,y,CW-16,30,7);ctx.fill();if(sh){ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke()}
+      ctx.fillStyle=c;rr(cx+8,y,5,30,2);ctx.fill();txt(t,cx+20,y+22,`800 ${fs}px ${FONT_U}`,sh?'#efe6ff':c,OL,5,'left');y+=34});
   }
   // online stav
   if(NET.on&&S.state!=='over'){
