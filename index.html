@@ -247,7 +247,7 @@ const NAMES=[['Růženka','Kopretka','Fialka','Lilie'],['Slunda','Tulipán','Piv
 // ====== PLÁTNA ======
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const mk=(w=W,h=H)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-const tcv=mk(),tctx=tcv.getContext('2d'),bcv=mk(),bctx=bcv.getContext('2d');
+const tcv=mk(),tctx=tcv.getContext('2d'),hcv=mk(),hctx=hcv.getContext('2d'),mask0=new Uint8Array(W*H),bcv=mk(),bctx=bcv.getContext('2d');
 const mask=new Uint8Array(W*H); // 1 = pevná zem
 
 // ====== NÁHODA (se semínkem, kvůli online synchronizaci) ======
@@ -338,6 +338,7 @@ function genTerrain(map){
     for(let i=0;i<5;i++)fillEll(180+R()*(W-360),H*.62+R()*110,28+R()*35,20+R()*22,0);
   }
   for(let y=0;y<TOP;y++)for(let x=0;x<W;x++)mask[y*W+x]=0;
+  mask0.set(mask);hctx.clearRect(0,0,W,H); // díry: tmavá vrstva za terénem jen tam, kde původně byla zem
   cR=mkRng(COS);paintTerrain();paintBg();
 }
 // GRAFIKA MAP (Pepovy textury z Gemini): textura země + horní okraj pro každou mapu, assets/mapy.webp
@@ -477,15 +478,29 @@ function carve(cx,cy,r,acid){
   for(let y=Math.max(0,Math.floor(cy-M));y<Math.min(H,cy+M);y++)
     for(let x=Math.max(0,Math.floor(cx-M));x<Math.min(W,cx+M);x++){
       const dx=x-cx,dy=y-cy,d=dx*dx+dy*dy;if(d>M*M)continue;const q=rad(Math.atan2(dy,dx));if(d<q*q)mask[y*W+x]=0}
+  holeFill(cx,cy,M,rad,acid);
   tctx.save();tctx.beginPath();
   for(let k=0;k<=48;k++){const a=k/48*6.2832,q=rad(a);k?tctx.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q):tctx.moveTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}
   tctx.closePath();
   tctx.globalCompositeOperation='destination-out';tctx.fill();
   // jemně tmavší hlína na okraji (bez světlých koleček)
   tctx.globalCompositeOperation='source-atop';tctx.lineJoin='round';
-  tctx.strokeStyle=acid?'rgba(45,75,20,.35)':'rgba(40,22,14,.32)';tctx.lineWidth=12;tctx.stroke();
-  tctx.strokeStyle=acid?'rgba(45,75,20,.3)':'rgba(30,16,10,.3)';tctx.lineWidth=4;tctx.stroke();
+  tctx.strokeStyle=acid?'rgba(40,70,15,.55)':'rgba(34,18,10,.6)';tctx.lineWidth=16;tctx.stroke();
+  tctx.strokeStyle=acid?'rgba(25,45,8,.75)':'rgba(18,9,5,.8)';tctx.lineWidth=6;tctx.stroke();
   tctx.restore();
+}
+// ZNIČENÝ TERÉN: vykopaná místa jsou tmavá hlína (vrstva hcv za terénem), aby díry byly jasně vidět i na detailním pozadí
+function holeFill(cx,cy,M,rad,acid){
+  const x0=Math.max(0,Math.floor(cx-M)),y0=Math.max(0,Math.floor(cy-M)),x1=Math.min(W,Math.ceil(cx+M)),y1=Math.min(H,Math.ceil(cy+M)),w=x1-x0,h=y1-y0;
+  if(w<=0||h<=0)return;const im=hctx.getImageData(x0,y0,w,h),d=im.data;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x;if(!mask0[i]||mask[i])continue;
+    const dx=x-cx,dy=y-cy,dd=Math.sqrt(dx*dx+dy*dy),q=rad(Math.atan2(dy,dx));if(dd>=q)continue;
+    const o=((y-y0)*w+(x-x0))*4;if(d[o+3])continue; // už vykopané dříve: nech původní barvu
+    const n=.85+hsh(x,y)*.3,k=.75+.25*Math.min(1,(y-TOP)/500); // hlouběji tmavší
+    if(acid){d[o]=28*n;d[o+1]=40*n;d[o+2]=16*n}else{d[o]=52*n*k;d[o+1]=34*n*k;d[o+2]=24*n*k}d[o+3]=255}
+  hctx.putImageData(im,x0,y0);
+  // stín pod horní hranou díry (dojem hloubky)
+  hctx.save();hctx.globalCompositeOperation='source-atop';hctx.fillStyle='rgba(0,0,0,.2)';hctx.beginPath();hctx.ellipse(cx,cy-M*.35,M*.9,M*.55,0,0,7);hctx.fill();hctx.restore();
 }
 
 // ====== STAV HRY ======
@@ -1393,7 +1408,7 @@ function minimap(){
   const cx=W-86,cy=86,r=70;
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle='rgba(18,26,30,.9)';ctx.fill();ctx.clip();
   const mw=r*2.1,mh=mw*H/W,ox=cx-mw/2,oy=cy-mh/2+6;
-  ctx.globalAlpha=.9;ctx.drawImage(tcv,ox,oy,mw,mh);ctx.globalAlpha=1;
+  ctx.globalAlpha=.9;ctx.drawImage(hcv,ox,oy,mw,mh);ctx.drawImage(tcv,ox,oy,mw,mh);ctx.globalAlpha=1;
   ctx.fillStyle='rgba(60,180,170,.7)';ctx.fillRect(ox,oy+mh*WATER/H,mw,mh);
   const Z=V.z+V.punch;ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.strokeRect(ox+(V.cx-W/2/Z)/W*mw,oy+(V.cy-H/2/Z)/H*mh,mw/Z,mh/Z);
   for(const f of flowers){if(!f.alive)continue;const px=ox+f.x/W*mw,py=oy+(f.y-20)/H*mh;
@@ -1502,7 +1517,7 @@ function draw(){
   // svět
   ctx.save();ctx.translate(W/2,H/2);ctx.scale(Z,Z);ctx.translate(-V.cx,-V.cy);
   for(const a of V.amb){ctx.fillStyle=a.c;ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(a.x,a.y,a.s,a.s*.45,V.t*.03+a.ph,0,7);ctx.fill()}ctx.globalAlpha=1;
-  ctx.drawImage(tcv,0,0);
+  ctx.drawImage(hcv,0,0);ctx.drawImage(tcv,0,0);
   if(tornOn())drawTornado();clouds.forEach(drawCloud);(S.crates||[]).forEach(drawCrate);flowers.forEach(drawFlower);
   drawParts(false);drawFxAnims();drawEvFx();proj.forEach(drawProj);
   ctx.save();ctx.globalCompositeOperation='lighter';drawParts(true);ctx.restore();

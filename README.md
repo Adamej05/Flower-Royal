@@ -148,3 +148,8 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Test: `__game.mapEvent(i)` spustí událost ručně.
 - Grafika událostí (Pepa, Gemini): zdroje `grafika/chibi/udalosti_sheet.png` (4x4) a `udalosti_ikona_hojnost.png`, `python3 nastroje/build_udalosti.py <zdroje> assets` -> `assets/udalosti.webp` + `UD_META`. Kreslí `udd()`: tornádo 4 snímky (putuje po mapě od kraje ke kraji, vítr ho postrkuje, spodek plynule sleduje povrch terénu, jen vzhled), šiška 2 snímky, praskliny po zemětřesení (`V.cracks`), mráček se sluncem, kapky, cákanec a klíček nad kytkami při teplém dešti (`V.rainfx`), ikony událostí v oznámení. Bez obrázku zůstává kreslení kódem.
 
+
+
+## Zničený terén
+
+Vykopaná místa se kreslí do vlastní vrstvy `hcv` za terénem: tmavá hlína (u kyseliny tmavě zelená) jen tam, kde původně byla zem (`mask0`), takže díry jsou jasně vidět i na detailním pozadí. Okraj kráteru má tmavou spálenou hranu. Jen vzhled, herní logika (`mask`) beze změny. Kreslí `holeFill()` volaná z `carve()`.
