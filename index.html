@@ -1469,16 +1469,20 @@ function drawHud(){
   // karta aktuální postavy (vlevo dole)
   const f=S.cur;
   if(f&&f.alive&&(S.state==='aim'||S.state==='retreat')){
-    const cx=hud2ok()?34:16,cy=hud2ok()?H-140:H-124;if(hud2ok())slate(cx-2,cy-4,306,128,TEAMS[f.team].rgb,false);else slate(cx,cy,300,110,TEAMS[f.team].rgb,false,14);portrait(speciesOf(f),cx+10,cy+10,70,TEAMS[f.team].rgb,false);
+    const AB=CA(f).abil?26:0,cx=hud2ok()?34:16,cy=(hud2ok()?H-140:H-124)-AB;if(hud2ok())slate(cx-2,cy-4,306,128+AB,TEAMS[f.team].rgb,false);else slate(cx,cy,300,110+AB,TEAMS[f.team].rgb,false,14);portrait(speciesOf(f),cx+10,cy+10,70,TEAMS[f.team].rgb,false);
     const h2=hud2ok(),OL=h2?'#1e1008':null,cf=h2?'#fff2c4':'#dfe8e2';
     txt(f.name.toUpperCase(),cx+92,cy+28,`900 italic 20px ${FONT_U}`,TEAMS[f.team].petal,OL,5,'left');
-    if(CA(f).abil)txt('★ '+CA(f).abil,cx+290,cy+26,`800 ${h2?12:10}px ${FONT_U}`,'#ffe14a',OL,4,'right');
     const p=S.charging?S.power:0;txt(`SÍLA: ${Math.round(p*100)} %`,cx+92,cy+48,`800 ${h2?13:12}px ${FONT_U}`,cf,OL,4,'left');
     ctx.fillStyle='rgba(0,0,0,.5)';rr(cx+92,cy+54,190,9,4);ctx.fill();const g=ctx.createLinearGradient(cx+92,0,cx+282,0);g.addColorStop(0,'#5ee6ff');g.addColorStop(.5,'#ffe14a');g.addColorStop(1,'#ff4757');
     ctx.fillStyle=g;ctx.fillRect(cx+93,cy+55,188*p,7);
     const mv=Math.min(1,S.move/((S.turns[S.team]===1?MOVE*2:MOVE)*(CA(f).move||1)));txt(`POHYB: ${Math.round(mv*100)} %`,cx+92,cy+78,`800 ${h2?13:12}px ${FONT_U}`,mv>0?cf:'#ff6b7a',OL,4,'left');
     ctx.fillStyle='rgba(0,0,0,.5)';rr(cx+92,cy+84,190,9,4);ctx.fill();ctx.fillStyle=mv>.25?TEAMS[f.team].petal:'#ff4757';ctx.fillRect(cx+93,cy+85,188*mv,7);
     txt(TOUCH?'TÁHNI PO HŘE = MÍŘENÍ   ◀ ▶ CHŮZE':'↑↓ MÍŘENÍ   ENTER SKOK   ← → CHŮZE',cx+92,cy+104,`800 11px ${FONT_U}`,h2?'#ffe9b0':'#9fb2a8',OL,4,'left');
+    // schopnost postavy: název + co dělá, přes celou šířku karty
+    if(AB){const C=CA(f),t1='★ '+C.abil+': ',t2=C.info;let fs=14;for(;fs>9;fs--){ctx.font=`800 ${fs}px ${FONT_U}`;if(ctx.measureText(t1+t2).width<=278)break}
+      ctx.fillStyle='rgba(0,0,0,.35)';rr(cx+8,cy+113,284,22,6);ctx.fill();
+      ctx.font=`800 ${fs}px ${FONT_U}`;const w1=ctx.measureText(t1).width;
+      txt(t1,cx+14,cy+129,`800 ${fs}px ${FONT_U}`,'#ffe14a',OL,4,'left');txt(t2,cx+14+w1,cy+129,`800 ${fs}px ${FONT_U}`,h2?'#fff2c4':'#fff',OL,4,'left')}
   }
   // online stav
   if(NET.on&&S.state!=='over'){
