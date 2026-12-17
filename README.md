@@ -100,3 +100,9 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 ## Pozadí map (2026-12-17)
 - `assets/pozadi/<mapa>.webp` (1920×1080) z Pepových obrázků z Gemini: kopce, ostrovy, veze, jeskyne. Načítá se až při výběru mapy (`bgImg()`), pak se nekreslí kreslený les (LAY).
 - Kaňon zatím obrázek nemá, používá kreslený les. Nové pozadí: přidat soubor a klíč do `BG_FILES`.
+
+## Postavy, schopnosti, výběr (2026-12-17)
+- 6 postav (`CHARS`): Růže +10 % poškození, Slunečnice +5 životů každý svůj tah, Masožravka si vyléčí 25 % způsobeného poškození, Kaktus 125 životů, Tulipán +25 % pohybu a delší skok, Bodlák brnění 3. Čísla se ladí přímo v `CHARS`.
+- Každý hráč si v menu vybere postavu, celý jeho tým jsou tyto kytky. Online posílá host i host-hráč svou volbu (`hello.ch`, `start.ch`).
+- Nové semínko Regenerace: +8 životů na začátku 3 dalších tahů týmu (`REGEN_HP`, `REGEN_T`), obrázek `assets/ikony/pytel.webp`.
+- Ikony zbraní, zámek a jedovatý mrak z Pepových listů: `nastroje/build_ikony.py` -> `assets/ikony/*.webp`, `assets/mrak.webp` (`MRAK_META`). Tulipán a bodlák přidány do `nastroje/build_chibi.py`.
