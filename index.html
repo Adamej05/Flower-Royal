@@ -112,6 +112,8 @@ body.touch .keys{display:none}
   background:linear-gradient(0deg,rgba(255,216,74,.95) calc(var(--pw,0)*100%),transparent 0),linear-gradient(180deg,#ff7ac0,#e8318a);box-shadow:0 6px 0 #8e1350,0 10px 26px rgba(255,79,163,.35)}
 .pad .fireB.end{background:linear-gradient(180deg,#a8f25a,#4fae22);box-shadow:0 6px 0 #2a6a12;color:#0c1a10;text-shadow:none}
 .pad.off button{opacity:.35;pointer-events:none}
+@media (max-height:900px){#menu .card{padding:14px 22px;gap:7px}#menu h2.big{font-size:30px}#menu input,#menu select{padding:6px 10px}#menu button{min-height:42px}#menu .note{display:none}#menu label small.chInfo{min-height:0}}
+.ov{overflow:auto}
 @media (max-aspect-ratio:4/3){body.touch #mid{order:-1;flex-basis:100%}body.touch #dock{justify-content:space-between;padding:8px 24px}}
 </style>
 </head>
@@ -131,6 +133,7 @@ body.touch .keys{display:none}
         <label><i class="t0">Hráč 1 · zelení</i><input id="n1" maxlength="14" value="Hráč 1"></label>
         <label><i class="t1">Hráč 2 · růžoví</i><input id="n2" maxlength="14" value="Hráč 2"></label>
       </div>
+      <label>Soupeř (hráč 2)<select id="ai"><option value="0">Člověk na tomto PC</option><option value="1">Počítač: snadný</option><option value="2">Počítač: střední</option><option value="3">Počítač: těžký</option></select></label>
       <div class="row">
         <label>Postava hráče 1<select id="c1" class="chSel"></select><small class="chInfo" data-for="c1"></small></label>
         <label>Postava hráče 2<select id="c2" class="chSel"></select><small class="chInfo" data-for="c2"></small></label>
@@ -849,7 +852,7 @@ function readInput(){
 // Jen vyrábí stejné vstupy jako klávesnice (keys / pend), takže online lockstep a logika se nemění.
 // Tlačítka pod hrou: pohyb, skok, míření, střela (podržet). Táhnutí prstem/myší po hře = mířit na to místo.
 const held=new Map(),TA={on:false,id:null,aim:null,face:0,f:null};
-const myTurn=()=>!NET.on||S.team===NET.me;
+const myTurn=()=>(!NET.on||S.team===NET.me)&&!aiTurn();
 function padDown(e){
   const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();AC();
   const k=b.dataset.k;b.classList.add('down');
@@ -1346,10 +1349,12 @@ document.querySelectorAll('.chSel').forEach(sel=>{sel.innerHTML=CH_IDS.map(k=>`<
   const inf=document.querySelector(`.chInfo[data-for="${sel.id}"]`),up=()=>{inf.textContent='★ '+CHARS[sel.value].abil+': '+CHARS[sel.value].info};sel.addEventListener('change',up);sel.upd=up});
 const chSet=(id,v)=>{const e=$(id);e.value=chOk(v,e.value);e.upd()};chSet('c1','ruze');chSet('c2','slunecnice');chSet('nChar','ruze');
 const pickMap=v=>v||MAPS[Math.floor(Math.random()*MAPS.length)].id;
-try{const s=JSON.parse(localStorage.getItem('kvetiny-menu')||'null');if(s){$('n1').value=s.n1;$('n2').value=s.n2;$('per').value=s.per;$('map').value=s.map||'';$('nMap').value=s.map||'';chSet('c1',s.c1);chSet('c2',s.c2);chSet('nChar',s.nc)}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('kvetiny-menu')||'null');if(s){$('n1').value=s.n1;$('n2').value=s.n2;$('per').value=s.per;$('map').value=s.map||'';$('nMap').value=s.map||'';chSet('c1',s.c1);chSet('c2',s.c2);chSet('nChar',s.nc);$('ai').value=s.ai||0}}catch(e){}
+$('ai').addEventListener('change',()=>{const n=$('n2'),v=n.value.trim();if(+$('ai').value&&(!v||v==='Hráč 2'))n.value='Počítač';else if(!+$('ai').value&&v==='Počítač')n.value='Hráč 2'});
 let last={};
 function start(){
-  last={n1:$('n1').value.trim()||'Hráč 1',n2:$('n2').value.trim()||'Hráč 2',per:+$('per').value,map:$('map').value,c1:$('c1').value,c2:$('c2').value,nc:$('nChar').value};
+  AI.lvl=+$('ai').value;AI.key='';const n2=$('n2').value.trim();
+  last={ai:AI.lvl,n1:$('n1').value.trim()||'Hráč 1',n2:AI.lvl&&(!n2||n2==='Hráč 2')?'Počítač':n2||'Hráč 2',per:+$('per').value,map:$('map').value,c1:$('c1').value,c2:$('c2').value,nc:$('nChar').value};
   try{localStorage.setItem('kvetiny-menu',JSON.stringify(last))}catch(e){}
   $('menu').hidden=true;$('over').hidden=true;V.unl=[];newGame(last.n1,last.n2,last.per,Math.floor(Math.random()*1e9),pickMap(last.map),[last.c1,last.c2]);cv.focus();
 }
@@ -1369,6 +1374,7 @@ const RM={asked:false};
 function rmShow(title,text,yes){$('rmTitle').textContent=title;$('rmText').textContent=text;$('rmYes').hidden=!yes;$('rmNo').textContent=yes?'Ne, hrajeme dál':'Zavřít';$('rm').hidden=false}
 function rmAsk(){
   if(S.state==='menu'||S.state==='over')return;
+  if(!NET.on&&AI.lvl){start();return}
   if(!NET.on){const t=S.team|0,o=TEAMS[1-t].name||'soupeř';rmShow('Odveta?',`${TEAMS[t].name} navrhuje začít novou hru. ${o}, souhlasíš?`,true);return}
   RM.asked=true;send({t:'rm'});rmShow('Odveta navržena','Čekám, jestli soupeř souhlasí…',false);
 }
@@ -1499,12 +1505,122 @@ $('nCopy').addEventListener('click',()=>{const l=$('nLink');l.select();
   (navigator.clipboard?navigator.clipboard.writeText(l.value):Promise.reject()).then(()=>nStatus('Odkaz zkopírován. Pošli ho soupeři (např. přes WhatsApp).'),()=>{document.execCommand('copy');nStatus('Odkaz zkopírován.')})});
 if(location.hash.length>2)openNet(location.hash.slice(1).replace(/[^a-z0-9]/gi,''));
 
+// ====== POČÍTAČ (soupeř na jednom PC) ======
+// Počítač hraje za tým 1 a vyrábí stejné vstupy jako hráč (aiInput -> tick), takže pravidla platí stejně.
+// Výstřely si předem nasimuluje (aiSim = kopie fyziky ze stepProj bez vedlejších účinků) a vybere nejlepší.
+// Obtížnost: ea/ep = rozptyl úhlu a síly (náhodná chyba), think = jak dlouho „přemýšlí“ (tick).
+const AI_LVL={1:{n:'snadný',ea:.13,ep:.12,think:80},2:{n:'střední',ea:.045,ep:.045,think:60},3:{n:'těžký',ea:.01,ep:.01,think:45}};
+const AI={lvl:0,key:'',st:null};
+const aiTurn=()=>AI.lvl>0&&!NET.on&&S.team===1&&S.state!=='menu'&&S.state!=='over';
+function aiSim(f,k,face,aim,pw,spd){
+  const d=KIND[k],dx=Math.cos(aim)*face,dy=-Math.sin(aim);
+  const p={x:f.x+dx*18,y:f.y-20+dy*18,vx:dx*spd*pw,vy:dy*spd*pw,t:0};
+  for(let it=0;it<700;it++){
+    p.t++;p.vx+=S.wind*d.wind*WIND_K;
+    if(d.home&&p.t>24){
+      let tg=null,bd=1e9;for(const g of flowers)if(g.alive&&g.team!==f.team){const q=Math.hypot(g.x-p.x,g.y-20-p.y);if(q<bd){bd=q;tg=g}}
+      if(tg){const sp=Math.min(7,Math.max(4.5,Math.hypot(p.vx,p.vy))),a=Math.atan2(p.vy,p.vx),b=Math.atan2(tg.y-20-p.y,tg.x-p.x);
+        let da=b-a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const na=a+Math.max(-.07,Math.min(.07,da));
+        p.vx=Math.cos(na)*sp;p.vy=Math.sin(na)*sp}else p.vy+=G*d.g;
+    }else p.vy+=G*d.g;
+    const n=Math.ceil(Math.max(Math.abs(p.vx),Math.abs(p.vy),1));
+    for(let s=0;s<n;s++){
+      const sx=p.vx/n,sy=p.vy/n;
+      if(d.bounce){let b=false;if(solid(p.x+sx,p.y)){p.vx*=-.45;b=true}else p.x+=sx;if(solid(p.x,p.y+sy)){p.vy*=-.4;p.vx*=.8;b=true}else p.y+=sy;if(b)break}
+      else{p.x+=sx;p.y+=sy;if(solid(p.x,p.y))return p;
+        for(const g of flowers)if(g.alive&&(g!==f||p.t>8)&&!(d.home&&g.team===f.team)&&hitF(g,p.x,p.y))return p}
+    }
+    if(d.fuse&&p.t>=d.fuse)return p;
+    if(p.y>WATER||p.x<-300||p.x>W+300)return null;
+  }
+  return null;
+}
+// odhad poškození výbuchu (stejný vzorec jako explode): soupeři plus, vlastní tým velké minus
+function aiBoom(x,y,r,dmg,t){
+  let s=0;
+  for(const g of flowers){if(!g.alive)continue;
+    const dx=g.x-x,dy=Math.max(g.y-58,Math.min(g.y-6,y))-y,dist=Math.hypot(dx,dy),RR=r+12;if(dist>=RR)continue;
+    let n=Math.max(1,Math.round(dmg*(.35+.65*(1-dist/RR)))-(g.armor||0)-(g.shield||0));const ko=n>=g.hp;n=Math.min(n,g.hp);
+    s+=g.team===t?-(n*1.7+(ko?60:0)):n+(ko?30:0)}
+  return s;
+}
+function aiScore(f,wi,face,aim,pw){
+  const w=WEAPONS[wi],d=KIND[w.id],mul=S.boost[S.team]*(CA(f).dmg||1),t=f.team;
+  if(w.id==='bee'){let s=0;for(const j of [-1,0,1]){const h=aiSim(f,'bee',face,aim+j*.13,pw,w.speed);if(h)s+=aiBoom(h.x,h.y,d.rad,d.dmg*mul,t)}return s}
+  const h=aiSim(f,w.id,face,aim,pw,w.speed);if(!h)return -1;
+  let s=aiBoom(h.x,h.y,d.rad,d.dmg*mul,t);
+  if(d.cluster)s+=aiBoom(h.x,h.y-4,40,KIND.seedlet.dmg*mul*d.cluster*.3,t);
+  if(d.runner){const dir=h.vx<0?-1:1;let x=h.x,y=h.y;
+    for(let k=0;k<6;k++){x+=dir*24;let q=0;while(q<40&&solid(x,y-1)){y--;q++}q=0;while(q<50&&!solid(x,y+6)){y++;q++}if(x<0||x>W)break;s+=aiBoom(x,y,KIND.rootrun.rad,KIND.rootrun.dmg*mul,t)}}
+  if(d.cloud){const xc=h.x+S.wind*.6*90+S.wind*15;for(const g of flowers)if(g.alive&&Math.abs(g.x-xc)<50){const v=16*KIND.drop.dmg*.3*mul;s+=g.team===t?-v*1.7:v}}
+  if(w.ammo)s-=12; // dýni si trochu šetří
+  return s;
+}
+function aiCands(f){
+  const c=[];
+  WEAPONS.forEach((w,wi)=>{if(!avail(f.team,wi))return;
+    for(const face of [-1,1])for(let a=-.5;a<=1.45;a+=.1)for(let p=.18;p<=1.001;p+=.07)c.push([wi,face,a,p])});
+  for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}
+  return c;
+}
+function aiThink(st,f,ms){
+  const t0=performance.now();
+  while(st.ci<st.c.length&&performance.now()-t0<ms){const q=st.c[st.ci++],s=aiScore(f,q[0],q[1],q[2],q[3]);if(s>st.best.s)st.best={s,wi:q[0],face:q[1],aim:q[2],pw:q[3]}}
+  return st.ci>=st.c.length;
+}
+function aiRefine(f,b){
+  let best=b;
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const a=b.aim+i*.025,p=Math.min(1,Math.max(.12,b.pw+j*.018));
+    const s=aiScore(f,b.wi,b.face,a,p);if(s>best.s)best={s,wi:b.wi,face:b.face,aim:a,pw:p}}
+  return best;
+}
+function aiInput(){
+  const i={l:false,r:false,u:false,d:false,fire:false,jump:false,wpn:null};
+  if(S.state!=='aim')return i;
+  const f=S.cur,L=AI_LVL[AI.lvl],key=S.turns.join()+'|'+flowers.indexOf(f);
+  if(AI.key!==key){AI.key=key;AI.st={ph:'think',wait:L.think,c:null,ci:0,best:{s:-1e9},walked:false}}
+  const st=AI.st;
+  if(st.ph==='think'){
+    st.wait--;
+    if(S.turns[S.team]===1){if(st.wait<=0)st.ph='end';return i} // 1. kolo jen pohyb: ukončí tah
+    if(!st.c)st.c=aiCands(f);
+    const done=aiThink(st,f,6);
+    if(!done||st.wait>0)return i;
+    if(st.best.s<8&&!st.walked&&S.move>20){ // nic dobrého: popojdi k nejbližšímu soupeři a zkus to znovu
+      let tg=null,bd=1e9;for(const g of flowers)if(g.alive&&g.team!==f.team){const q=Math.abs(g.x-f.x);if(q<bd){bd=q;tg=g}}
+      st.dir=tg&&tg.x<f.x?-1:1;st.ph='walk';st.n=70;return i}
+    let b=aiRefine(f,st.best);
+    b={...b,aim:Math.max(-1.4,Math.min(1.5,b.aim+(Math.random()*2-1)*L.ea)),pw:Math.max(.12,Math.min(1,b.pw+(Math.random()*2-1)*L.ep))};
+    st.plan=b;st.ph='go';return i;
+  }
+  if(st.ph==='walk'){
+    const ax=f.x+st.dir*24;let safe=false;for(let y=Math.max(0,f.y-30);y<Math.min(WATER-10,f.y+60);y++)if(solid(ax,y)){safe=true;break}
+    if(--st.n<=0||S.move<=1||!safe||ax<20||ax>W-20){st.walked=true;st.ph='think';st.wait=15;st.c=null;st.ci=0;st.best={s:-1e9};return i}
+    if(st.dir<0)i.l=true;else i.r=true;return i;
+  }
+  if(st.ph==='end'){i.fire=true;return i}
+  const p=st.plan;
+  if(st.ph==='go'){
+    if(S.wpn[S.team]!==p.wi){i.wpn=p.wi;return i}
+    if(f.face!==p.face&&S.move>0&&f.gr){if(p.face<0)i.l=true;else i.r=true;return i}
+    if(!f.gr)return i;
+    const d=p.aim-f.aim;if(d>.0125){i.u=true;return i}if(d<-.0125){i.d=true;return i}
+    st.ph='charge';st.wait=12;return i;
+  }
+  if(st.ph==='charge'){
+    if(st.wait-->0)return i;
+    if(S.power+1/90<p.pw)i.fire=true;else if(!S.charging)i.fire=true; // aspoň 1 tick podržet
+    return i;
+  }
+  return i;
+}
+
 // ====== SMYČKA ======
 COS=Math.floor(Math.random()*1e9);R=mkRng(COS);genTerrain(MAPS[Math.floor(Math.random()*MAPS.length)].id);
 let lastT=performance.now(),acc=0;
 function frame(now){
   acc+=Math.min(200,now-lastT);lastT=now;
-  while(acc>=STEP){if(NET.on)netStep();else if(S.state!=='menu'&&S.state!=='over')tick(readInput());fx();acc-=STEP}
+  while(acc>=STEP){if(NET.on)netStep();else if(S.state!=='menu'&&S.state!=='over'){const i=readInput();tick(aiTurn()?aiInput():i)}fx();acc-=STEP}
   if(NET.on)netFlush();
   draw();requestAnimationFrame(frame);
 }

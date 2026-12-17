@@ -120,3 +120,10 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 ## HUD v2 a logo (2026-12-17)
 - Přepínač **HUD 1 / HUD 2** v hlavičce (uloží se v prohlížeči). HUD 2 = Pepův UI kit z Gemini (`nastroje/build_hud2.py` -> `assets/hud2.webp`, `HUD2_META`): liánový rám (zelení), růžový rám (růžoví), dřevěné cedulky, slunečnice kolem času, kulaté rámečky portrétů, dřevěná lišta zbraní (CSS `body.hud2`).
 - Logo: vybráno `logo v2` (výraznější písmo, čitelné i v malé velikosti v hlavičce) -> `assets/logo.webp`.
+
+## Hra proti počítači (2026-12-17)
+- Sekce `// ====== POČÍTAČ ======`. V menu „Soupeř (hráč 2)“: člověk nebo počítač snadný / střední / těžký (`AI_LVL`: `ea`/`ep` = náhodná chyba úhlu a síly, `think` = prodleva). Jen na jednom PC (online se nepoužije).
+- Počítač hraje za tým 1 a posílá do `tick()` stejné vstupy jako hráč (`aiInput`), pravidla platí stejně (odemykání, pohyb, 1. kolo jen pohyb).
+- Výběr výstřelu: `aiSim` (kopie fyziky střely ze `stepProj` bez vedlejších účinků) projde zbraně × směr × úhel × síla, `aiBoom` odhadne poškození (vlastní tým velké minus, K.O. bonus), počítá i semínka, kořen, kyselý mrak a včely. Výpočet se rozkládá do více snímků (max 6 ms za tick). Když nic nevychází, popojde k nejbližšímu soupeři a zkusí to znovu.
+- Odveta proti počítači začne novou hru hned.
+
