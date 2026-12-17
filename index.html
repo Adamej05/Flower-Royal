@@ -699,16 +699,16 @@ const MAP_EVENTS=[
   {id:'gift',name:'Hojnost',info:'spadnou 2 bonusy navíc',icon:'🎁',col:'#ffd84a'},
 ];
 function mapEvent(i){
-  const e=MAP_EVENTS[i];
+  const e=MAP_EVENTS[i];let cr=null;
   if(e.id==='storm'){S.storm=2;S.tph=R()*6.283} // tento a příští tah (celé kolo)
   else if(e.id==='cones'){for(let j=0;j<5;j++)proj.push({k:'cone',x:120+R()*(W-240),y:-60-j*140,vx:(R()-.5)*1.5,vy:1,t:0,own:null,mul:1,ev:1})}
-  else if(e.id==='quake'){
-    for(let j=0;j<5;j++){const x=80+R()*(W-160),y=spawnY(x);if(y>0&&y<WATER-10)carve(x,y+6+R()*10,9+R()*9,false)}
+  else if(e.id==='quake'){cr=[];
+    for(let j=0;j<5;j++){const x=80+R()*(W-160),y=spawnY(x);if(y>0&&y<WATER-10){carve(x,y+6+R()*10,9+R()*9,false);cr.push([x,y])}}
     for(const f of flowers)if(f.alive){f.gr=false;f.vy=-(1.6+R()*1.8);f.vx=(R()-.5)*2.2}
   }
   else if(e.id==='rain'){for(const f of flowers)if(f.alive){const n=Math.min(10,maxHp(f)-f.hp);if(n>0){f.hp+=n;ev('heal',f,n)}}}
   else if(e.id==='gift'){const keep=S.crates.splice(0);dropCrate();dropCrate();S.crates.unshift(...keep)}
-  ev('mapev',i);
+  ev('mapev',i,cr);
 }
 
 // ====== BONUSY (padají jednou za kolo, sebere je kdokoli, kdo na ně šlápne) ======
@@ -927,6 +927,7 @@ function ev(type,a,b,c,d,e,f){
   case 'turn':sfx.turn();break;
   case 'unlock':V.unl.push({t:a,i:b,l:200});sfx.win();break;
   case 'mapev':{V.mev={i:a,l:240};const e=MAP_EVENTS[a];sfx.mapev(e.id);
+    if(b)V.cracks=b.map(([x,y],j)=>({x,y,l:300,v:j%2}));if(e.id==='rain')V.rainfx={l:170};
     if(e.id==='quake')S.shake=Math.max(S.shake,14);if(e.id==='storm'||e.id==='rain'){V.flash=Math.max(V.flash,.2);V.fc=e.id==='rain'?'170,230,255':'200,240,255'}
     if(e.id==='rain')for(let i=0;i<160;i++)addP({t:'drop',x:rnd(0,W),y:rnd(-300,0),vx:rnd(-.5,.5),vy:rnd(6,10),l:rnd(80,120),L:120,z:2});
     break}
@@ -1214,10 +1215,26 @@ function drawRoot(p){
   ctx.fillStyle='#8a5a2b';ctx.strokeStyle='#3b2416';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(13,0);ctx.quadraticCurveTo(0,-7,-11,-4);ctx.lineTo(-8,0);ctx.lineTo(-11,4);ctx.quadraticCurveTo(0,7,13,0);ctx.fill();ctx.stroke();
   ctx.strokeStyle='#5fbf3a';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-9,-2);ctx.quadraticCurveTo(-15,-9,-19,-6);ctx.moveTo(-9,2);ctx.quadraticCurveTo(-15,9,-19,6);ctx.stroke();ctx.restore();
 }
+// Pepova grafika událostí z Gemini (nastroje/build_udalosti.py -> assets/udalosti.webp); bez obrázku se kreslí kódem
+const UDIMG=new Image(),UD_META={"tornado0":[0,0,211,220],"tornado1":[213,0,211,220],"tornado2":[426,0,211,220],"tornado3":[639,0,211,220],"sisk":[852,0,40,64],"sisk2":[894,0,64,61],"prask":[0,222,150,97],"prask2":[152,222,150,113],"mrak_slunce":[304,222,150,126],"kapka":[456,222,25,48],"cak":[483,222,87,90],"klicek":[572,222,77,90],"ik_storm":[651,222,96,96],"ik_cones":[749,222,96,96],"ik_quake":[847,222,96,96],"ik_rain":[0,350,96,96],"ik_gift":[98,350,96,96]};UDIMG.src='assets/udalosti.webp?v=1';
+const udOk=()=>UDIMG.complete&&UDIMG.naturalWidth>0;
+function udd(n,x,y,h,rot=0,al=1,ay=.5){const m=UD_META[n];if(!m||!udOk())return false;const k=h/m[3];ctx.save();ctx.globalAlpha*=al;ctx.translate(x,y);ctx.rotate(rot);
+  ctx.drawImage(UDIMG,m[0],m[1],m[2],m[3],-m[2]*k/2,-m[3]*k*ay,m[2]*k,m[3]*k);ctx.restore();return true}
+// praskliny po zemětřesení a mráček s deštěm nad kytkami (jen vzhled)
+function drawEvFx(){
+  if(V.cracks){for(const c of V.cracks){const a=Math.min(1,c.l/40);udd(c.v?'prask2':'prask',c.x,c.y+16,44,0,a*.95,.7);c.l--}V.cracks=V.cracks.filter(c=>c.l>0);if(!V.cracks.length)V.cracks=null}
+  if(V.rainfx&&udOk()){const r=V.rainfx,a=Math.min(1,r.l/25,(170-r.l)/15);
+    for(const f of flowers)if(f.alive){const cy=f.y-120;udd('mrak_slunce',f.x,cy,48,0,a);
+      for(let j=0;j<3;j++){const q=((170-r.l)*.025+j/3)%1;udd('kapka',f.x-12+j*12,cy+14+q*80,12,0,a*(1-q*.3))}
+      if(r.l<70)udd('klicek',f.x+22,f.y+2,26*Math.min(1,(70-r.l)/15),0,a,1);else udd('cak',f.x,f.y+2,22,0,a*.8,1)}
+    if(--r.l<=0)V.rainfx=null}
+}
 const tornOn=()=>!!(S&&S.tw&&S.state!=='menu'&&S.state!=='over');
-function drawTornado(){ // jen vzhled: průsvitný vír, který se plazí po mapě podle větru
+function drawTornado(){ // jen vzhled: vír, který se plazí po mapě podle větru
   V.tx=(V.tx??W/2)+S.wind*1.2;if(V.tx<100)V.tx=100;if(V.tx>W-100)V.tx=W-100;
-  const bx=V.tx,top=TOP-120,bot=spawnY(bx|0)>0?spawnY(bx|0):WATER;ctx.save();
+  const bx=V.tx,top=TOP-120,bot=spawnY(bx|0)>0?spawnY(bx|0):WATER;
+  if(udd('tornado'+((V.t>>2)%4),bx+Math.sin(V.t*.05)*8,bot+6,Math.min(330,bot-top+60),Math.sin(V.t*.04)*.05,.92,1)){if(!(V.t%3))addP({t:'deb',x:bx+rnd(-40,40),y:bot-rnd(0,30),vx:rnd(-3,3),vy:rnd(-5,-2),l:rnd(30,50),L:50,z:rnd(2,4),r:rnd(0,6),vr:rnd(-.3,.3),c:SOIL[0]});return}
+  ctx.save();
   for(let i=0;i<22;i++){const q=i/21,y=bot-(bot-top)*q,w=14+q*q*150,sx=bx+Math.sin(V.t*.09+q*5)*18*q+Math.sin(V.t*.05)*10;
     ctx.globalAlpha=.32+.25*(1-q);ctx.strokeStyle=i%2?'#e6f2f7':'#7d93a0';ctx.lineWidth=4+q*7;ctx.beginPath();ctx.ellipse(sx,y,w,6+q*10,0,(V.t*.2+i)%6.28,((V.t*.2+i)%6.28)+4.2);ctx.stroke()}
   ctx.globalAlpha=.8;ctx.fillStyle='#6b4a2a';for(let i=0;i<10;i++){const a=V.t*.15+i*.63,r=30+((i*37)%90),y=bot-(i*41%(bot-top));ctx.fillRect(bx+Math.cos(a)*r,y+Math.sin(a)*6,3,3)}
@@ -1225,6 +1242,7 @@ function drawTornado(){ // jen vzhled: průsvitný vír, který se plazí po map
   if(!(V.t%3))addP({t:'deb',x:bx+rnd(-30,30),y:bot-rnd(0,20),vx:rnd(-3,3),vy:rnd(-5,-2),l:rnd(30,50),L:50,z:rnd(2,4),r:rnd(0,6),vr:rnd(-.3,.3),c:SOIL[0]});
 }
 function drawCone(p){ // šiška: hnědé šupiny
+  if(udd((p.t>>4)%2?'sisk2':'sisk',p.x,p.y,30,Math.sin(p.t*.08)*.4))return;
   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.t*.05);
   ctx.fillStyle='#6a3e1c';ctx.beginPath();ctx.ellipse(0,0,8,12,0,0,7);ctx.fill();
   ctx.fillStyle='#b5753a';for(let r=-2;r<=2;r++)for(let c=-1;c<=1;c++){if(Math.abs(c)+Math.abs(r)>2)continue;ctx.beginPath();ctx.ellipse(c*4.5+(r%2?2:0),r*4.5,3,2.4,0,0,7);ctx.fill()}
@@ -1417,9 +1435,10 @@ function drawHud(){
   const na=-Math.PI/2+wv*Math.PI/2;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,wy+10);ctx.lineTo(x+Math.cos(na)*17,wy+10+Math.sin(na)*17);ctx.stroke();
   txt(`VÍTR: ${(Math.abs(wv)*10).toFixed(1)} m/s ${wv>0?'→':wv<0?'←':''}`,x,wy+32,`800 ${hud2ok()?14:13}px ${FONT_U}`,hud2ok()?'#fff2c4':'#dfe8e2',hud2ok()?'#1e1008':null,4);
   // náhodná událost na mapě
-  if(V.mev){const u=V.mev,e=MAP_EVENTS[u.i],a=Math.min(1,u.l/20,(240-u.l)/12),yy=wy+70+V.unl.length*54,nm=(e.icon+' '+e.name).toUpperCase();
+  if(V.mev){const u=V.mev,e=MAP_EVENTS[u.i],a=Math.min(1,u.l/20,(240-u.l)/12),yy=wy+70+V.unl.length*54,nm=(udOk()?e.name:e.icon+' '+e.name).toUpperCase();
     ctx.save();ctx.globalAlpha=a;ctx.font=`900 italic 22px ${FONT_U}`;const tw=Math.max(ctx.measureText(nm).width+60,280);
     ctx.fillStyle='rgba(18,26,30,.92)';skew(x-tw/2,yy,tw,50,12);ctx.fill();ctx.strokeStyle=e.col;ctx.lineWidth=2.5;ctx.shadowColor=e.col;ctx.shadowBlur=14;skew(x-tw/2,yy,tw,50,12);ctx.stroke();ctx.shadowBlur=0;
+    udd('ik_'+e.id,x-tw/2-6,yy+25,58);
     txt('UDÁLOST · '+e.info.toUpperCase(),x,yy+16,`900 italic 11px ${FONT_U}`,e.col);txt(nm,x,yy+38,`900 italic 22px ${FONT_U}`,'#fff');ctx.restore();
     if(--u.l<=0)V.mev=null}
   // nová odemčená zbraň
@@ -1483,7 +1502,7 @@ function draw(){
   for(const a of V.amb){ctx.fillStyle=a.c;ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(a.x,a.y,a.s,a.s*.45,V.t*.03+a.ph,0,7);ctx.fill()}ctx.globalAlpha=1;
   ctx.drawImage(tcv,0,0);
   if(tornOn())drawTornado();clouds.forEach(drawCloud);(S.crates||[]).forEach(drawCrate);flowers.forEach(drawFlower);
-  drawParts(false);drawFxAnims();proj.forEach(drawProj);
+  drawParts(false);drawFxAnims();drawEvFx();proj.forEach(drawProj);
   ctx.save();ctx.globalCompositeOperation='lighter';drawParts(true);ctx.restore();
   drawWater();drawAim();
   for(let i=V.fxs.length-1;i>=0;i--){const e=V.fxs[i],f=Math.floor(e.t++/6);if(f>3){V.fxs.splice(i,1);continue}bimg('fx'+f,e.x,e.y,.6,.5,.5)}
@@ -1532,7 +1551,7 @@ function start(){
   AI.lvl=+$('ai').value;AI.key='';const n2=$('n2').value.trim();
   last={ai:AI.lvl,n1:$('n1').value.trim()||'Hráč 1',n2:AI.lvl&&(!n2||n2==='Hráč 2')?'Počítač':n2||'Hráč 2',per:+$('per').value,map:$('map').value,c1:$('c1').value,c2:$('c2').value,nc:$('nChar').value};
   try{localStorage.setItem('kvetiny-menu',JSON.stringify(last))}catch(e){}
-  $('menu').hidden=true;$('over').hidden=true;V.unl=[];V.mev=null;newGame(last.n1,last.n2,last.per,Math.floor(Math.random()*1e9),pickMap(last.map),[last.c1,last.c2]);cv.focus();
+  $('menu').hidden=true;$('over').hidden=true;V.unl=[];V.mev=V.cracks=V.rainfx=null;newGame(last.n1,last.n2,last.per,Math.floor(Math.random()*1e9),pickMap(last.map),[last.c1,last.c2]);cv.focus();
 }
 $('menuForm').addEventListener('submit',e=>{e.preventDefault();AC();start()});
 $('again').addEventListener('click',()=>NET.on?netAgain():start());
@@ -1635,7 +1654,7 @@ function netLost(){
 function netBegin(m){
   NET.on=true;NET.g=m.g;NET.q=[];NET.out=[];NET.hs={};NET.wait=0;NET.desync=false;
   $('net').hidden=true;$('menu').hidden=true;$('over').hidden=true;$('again').hidden=false;$('rm').hidden=true;RM.asked=false;
-  V.unl=[];V.mev=null;newGame(m.n1,m.n2,m.per,m.seed,m.map||'kopce',m.ch);cv.focus();
+  V.unl=[];V.mev=V.cracks=V.rainfx=null;newGame(m.n1,m.n2,m.per,m.seed,m.map||'kopce',m.ch);cv.focus();
 }
 function hostStart(){
   const m={t:'start',g:NET.g+1,seed:Math.floor(Math.random()*1e9),n1:NET.name,n2:NET.opp,per:NET.per,map:pickMap(NET.map),ch:[chOk(NET.ch,'ruze'),NET.oppCh||'slunecnice']};
