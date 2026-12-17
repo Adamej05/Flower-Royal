@@ -22,3 +22,7 @@ for (n,im),(px,py) in zip(items,pos):at.paste(im,(px,py));meta[n]=[px,py,im.widt
 at.save(OUT+'/hud2.webp',quality=90,method=6);print(json.dumps(meta,separators=(',',':')))
 L=alpha(Image.open(D+'logo_v2.jpg'),14,40);b=np.array(L)[...,3]>40;ys,xs=np.where(b)
 L=L.crop((xs.min()-6,ys.min()-6,xs.max()+6,ys.max()+6));L.thumbnail((520,520),Image.LANCZOS);L.save(OUT+'/logo.webp',quality=92)
+# samostatné kousky pro CSS lišty zbraní (HUD 2)
+A=Image.open(OUT+'/hud2.webp')
+for n,f in [('ring2','hud2_slot'),('gold','hud2_slot_on'),('plank','hud2_lista')]:
+    x,y,w,h=meta[n];A.crop((x,y,x+w,y+h)).save(f'{OUT}/{f}.webp',quality=90)
