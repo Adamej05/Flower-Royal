@@ -112,3 +112,7 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Kreslení: `projSpr()` (střely), `fxAdd()`/`drawFxAnims()` (výbuch, cákanec, záblesk zásahu, kouř, duch po K.O.), hrob po animaci smrti. Bez načteného obrázku zůstává kreslení kódem.
 - Nové mapy: Zasněžený les (`zima`, tvar jako kopce) a Krystalová jeskyně (`krystaly`, tvar jako jeskyně); zimní textury `assets/mapy_zima.webp` (build_mapy.py s parametry). Kaňon má pozadí.
 - Zdroje přejmenované v /mnt/project-files/grafika/chibi/ (strely_sheet, efekty_sheet, hrob_duch, seminka_regen_srdce, mapy_zima_textury, pozadi_*).
+
+## HUD v2 a logo (2026-12-17)
+- Přepínač **HUD 1 / HUD 2** v hlavičce (uloží se v prohlížeči). HUD 2 = Pepův UI kit z Gemini (`nastroje/build_hud2.py` -> `assets/hud2.webp`, `HUD2_META`): liánový rám (zelení), růžový rám (růžoví), dřevěné cedulky, slunečnice kolem času, kulaté rámečky portrétů, dřevěná lišta zbraní (CSS `body.hud2`).
+- Logo: vybráno `logo v2` (výraznější písmo, čitelné i v malé velikosti v hlavičce) -> `assets/logo.webp`.
