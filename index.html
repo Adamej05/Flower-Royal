@@ -1231,8 +1231,10 @@ function drawEvFx(){
 }
 const tornOn=()=>!!(S&&S.tw&&S.state!=='menu'&&S.state!=='over');
 function drawTornado(){ // jen vzhled: vír, který se plazí po mapě podle větru
-  V.tx=(V.tx??W/2)+S.wind*1.2;if(V.tx<100)V.tx=100;if(V.tx>W-100)V.tx=W-100;
-  const bx=V.tx,top=TOP-120,bot=spawnY(bx|0)>0?spawnY(bx|0):WATER;
+  // putuje po celé mapě (od kraje ke kraji), vítr ho postrkuje; spodek sleduje povrch terénu (plynule, ať neskáče na útesech)
+  V.tdir=V.tdir||1;V.tx=(V.tx??W/2)+V.tdir*1.6+S.wind*.6;if(V.tx<110){V.tx=110;V.tdir=1}if(V.tx>W-110){V.tx=W-110;V.tdir=-1}
+  const gy=spawnY(V.tx|0),ty0=gy>0&&gy<WATER?gy:WATER;V.ty=V.ty==null?ty0:V.ty+(ty0-V.ty)*.12;
+  const bx=V.tx,top=TOP-120,bot=V.ty;
   if(udd('tornado'+((V.t>>2)%4),bx+Math.sin(V.t*.05)*8,bot+6,Math.min(330,bot-top+60),Math.sin(V.t*.04)*.05,.92,1)){if(!(V.t%3))addP({t:'deb',x:bx+rnd(-40,40),y:bot-rnd(0,30),vx:rnd(-3,3),vy:rnd(-5,-2),l:rnd(30,50),L:50,z:rnd(2,4),r:rnd(0,6),vr:rnd(-.3,.3),c:SOIL[0]});return}
   ctx.save();
   for(let i=0;i<22;i++){const q=i/21,y=bot-(bot-top)*q,w=14+q*q*150,sx=bx+Math.sin(V.t*.09+q*5)*18*q+Math.sin(V.t*.05)*10;
