@@ -127,3 +127,8 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Výběr výstřelu: `aiSim` (kopie fyziky střely ze `stepProj` bez vedlejších účinků) projde zbraně × směr × úhel × síla, `aiBoom` odhadne poškození (vlastní tým velké minus, K.O. bonus), počítá i semínka, kořen, kyselý mrak a včely. Výpočet se rozkládá do více snímků (max 6 ms za tick). Když nic nevychází, popojde k nejbližšímu soupeři a zkusí to znovu.
 - Odveta proti počítači začne novou hru hned.
 
+## Statistiky na konci zápasu (2026-12-17)
+- Sekce `// ====== STATISTIKY ======`. `stEv()` se volá na začátku `ev()` a jen sbírá události (fire, hurt, ko, crate, heal, turn, over) do `ST`; hru neovlivní, online je oba spočítají stejně. `stNew()` v `newGame()`.
+- `hurt()` posílá do `ev('hurt',f,n,skutečně)` i skutečně ubrané životy (bez přebytku), statistika počítá to.
+- Okno Konec bitvy (`#stats`, `stShow`): poškození soupeři, zásahy/výstřely, přesnost, vyřazení, nejlepší zásah (zbraň), oblíbená zbraň, zranil sám sebe, bonusy, vyléčeno; lepší hodnota žlutě. Hvězda zápasu = kytka s největším poškozením (+25 za K.O.), délka zápasu a počet kol.
+
