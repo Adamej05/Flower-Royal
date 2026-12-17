@@ -94,13 +94,32 @@ label small.chInfo{font:600 11px/1.3 Rubik;color:#a9e6b8;min-height:15px}
 #weapons button.locked{cursor:not-allowed}
 #weapons .am{position:absolute;bottom:2px;right:2px;font:400 12px/17px Bungee;background:#ff7a1a;color:#fff;border-radius:6px;padding:0 5px}
 #winfo{text-align:center;font-size:13px;color:var(--mut)}
+/* Dotykové ovládání (tablet, myš) */
+body{touch-action:manipulation}
+canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#dock{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px}
+#mid{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pad{display:none;gap:10px;align-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+body.touch .pad{display:flex}
+body.touch .keys{display:none}
+.pad .col{display:flex;flex-direction:column;gap:8px}
+.pad .col button{width:56px;height:52px;border-radius:16px;font-size:22px}
+.pad button{width:66px;height:66px;min-height:0;padding:0;border-radius:50%;font:900 26px/1 Rubik;letter-spacing:0;touch-action:none;
+  background:linear-gradient(180deg,#3d5560,#1e2c32);box-shadow:0 5px 0 #0c1418,0 8px 20px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.25)}
+.pad button.down,.pad button:active{transform:translateY(4px);box-shadow:0 1px 0 #0c1418;border-color:var(--team)}
+.pad button small{display:block;font:800 9px/1 Rubik;letter-spacing:.3px;margin-top:2px;text-transform:uppercase}
+.pad .fireB{width:104px;height:104px;font:900 italic 15px/1.05 Rubik;text-transform:uppercase;text-shadow:0 2px 0 #8e1350,0 0 4px #8e1350,1px 0 0 #8e1350,-1px 0 0 #8e1350;
+  background:linear-gradient(0deg,rgba(255,216,74,.95) calc(var(--pw,0)*100%),transparent 0),linear-gradient(180deg,#ff7ac0,#e8318a);box-shadow:0 6px 0 #8e1350,0 10px 26px rgba(255,79,163,.35)}
+.pad .fireB.end{background:linear-gradient(180deg,#a8f25a,#4fae22);box-shadow:0 6px 0 #2a6a12;color:#0c1a10;text-shadow:none}
+.pad.off button{opacity:.35;pointer-events:none}
+@media (max-aspect-ratio:4/3){body.touch #mid{order:-1;flex-basis:100%}body.touch #dock{justify-content:space-between;padding:8px 24px}}
 </style>
 </head>
 <body>
 <header>
   <h1 class="logo" aria-label="Flower Royal"><img src="assets/logo.webp?v=1" alt="Flower Royal" onerror="this.parentNode.innerHTML='<span class=a>Flower</span><span class=b>Royal</span>'"></h1>
   <div class="keys"><span><b>← →</b>chůze</span><span><b>↑ ↓</b>míření</span><span><b>Mezerník</b>podržet = síla</span><span><b>Enter</b>skok</span><span><b>1–6</b><b>Tab</b>zbraň</span></div>
-  <div class="hbtns"><button id="rmBtn" type="button" class="ghost" hidden>Odveta</button><button id="hudBtn" type="button" class="ghost" title="Přepnout vzhled HUD (starý / nový)">HUD 1</button><button id="sndBtn" type="button" class="ghost">Zvuk: zap.</button><button id="menuBtn" class="ghost">Menu</button></div>
+  <div class="hbtns"><button id="touchBtn" type="button" class="ghost" title="Tlačítka na obrazovce pro tablet a myš">Dotyk: vyp.</button><button id="rmBtn" type="button" class="ghost" hidden>Odveta</button><button id="hudBtn" type="button" class="ghost" title="Přepnout vzhled HUD (starý / nový)">HUD 1</button><button id="sndBtn" type="button" class="ghost">Zvuk: zap.</button><button id="menuBtn" class="ghost">Menu</button></div>
 </header>
 <div id="wrap">
   <canvas id="c" width="1600" height="900" tabindex="0" aria-label="Herní plocha"></canvas>
@@ -153,7 +172,11 @@ label small.chInfo{font:600 11px/1.3 Rubik;color:#a9e6b8;min-height:15px}
     <div class="card" style="text-align:center"><div class="eyebrow">Konec bitvy</div><h2 id="win" class="big"></h2><button id="again">Hrát znovu</button><button id="toMenu" type="button" class="ghost">Zpět do menu</button></div>
   </div>
 </div>
-<div id="dock"><nav id="weapons" aria-label="Zbraně"></nav><div id="winfo"></div></div>
+<div id="dock">
+  <div class="pad" id="padL" aria-label="Pohyb"><button type="button" data-k="ArrowLeft" aria-label="Doleva">◀</button><button type="button" data-k="Enter" aria-label="Skok">⤒<small>skok</small></button><button type="button" data-k="ArrowRight" aria-label="Doprava">▶</button></div>
+  <div id="mid"><nav id="weapons" aria-label="Zbraně"></nav><div id="winfo"></div></div>
+  <div class="pad" id="padR" aria-label="Míření a střelba"><div class="col"><button type="button" data-k="ArrowUp" aria-label="Mířit nahoru">▲</button><button type="button" data-k="ArrowDown" aria-label="Mířit dolů">▼</button></div><button type="button" class="fireB" data-k="Space" id="fireB">Střela<small>podržet</small></button></div>
+</div>
 
 <script>
 {
@@ -819,7 +842,65 @@ function readInput(){
   const cur=S.wpn?S.wpn[S.team]:0;
   const i={l:keys.has('ArrowLeft'),r:keys.has('ArrowRight'),u:keys.has('ArrowUp'),d:keys.has('ArrowDown'),fire:keys.has('Space'),
     jump:!!pend.jump,wpn:pend.wpn??(pend.cycle?nextWpn(cur):null)};
-  pend={};return i;
+  pend={};aimAssist(i);return i;
+}
+
+// ====== DOTYK A MYŠ (tablet) ======
+// Jen vyrábí stejné vstupy jako klávesnice (keys / pend), takže online lockstep a logika se nemění.
+// Tlačítka pod hrou: pohyb, skok, míření, střela (podržet). Táhnutí prstem/myší po hře = mířit na to místo.
+const held=new Map(),TA={on:false,id:null,aim:null,face:0,f:null};
+const myTurn=()=>!NET.on||S.team===NET.me;
+function padDown(e){
+  const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();AC();
+  const k=b.dataset.k;b.classList.add('down');
+  if(k==='Enter'){pend.jump=1;setTimeout(()=>b.classList.remove('down'),120);return}
+  TA.aim=null;keys.add(k);held.set(e.pointerId,[k,b]);try{b.setPointerCapture(e.pointerId)}catch(_){}
+}
+function padUp(e){
+  const h=held.get(e.pointerId);if(!h)return;held.delete(e.pointerId);h[1].classList.remove('down');
+  if(![...held.values()].some(v=>v[0]===h[0]))keys.delete(h[0]);
+}
+for(const id of ['padL','padR']){const el=document.getElementById(id);
+  el.addEventListener('pointerdown',padDown);el.addEventListener('pointerup',padUp);el.addEventListener('pointercancel',padUp);el.addEventListener('lostpointercapture',padUp);
+  el.addEventListener('contextmenu',e=>e.preventDefault())}
+function aimAt(e){
+  const f=S.cur;if(!f||!f.alive)return;
+  const r=cv.getBoundingClientRect(),Z=V.z+V.punch;
+  const wx=((e.clientX-r.left)/r.width*W-W/2)/Z+V.cx,wy=((e.clientY-r.top)/r.height*H-H/2)/Z+V.cy;
+  const dx=wx-f.x,dy=(f.y-20)-wy;if(Math.hypot(dx,dy)<12)return;
+  TA.f=f;TA.face=dx<0?-1:1;TA.aim=Math.max(-1.4,Math.min(1.5,Math.atan2(dy,Math.abs(dx))));
+}
+cv.addEventListener('pointerdown',e=>{
+  if(S.state!=='aim'||!myTurn()||e.button>0)return;e.preventDefault();
+  TA.on=true;TA.id=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}aimAt(e);
+});
+cv.addEventListener('pointermove',e=>{if(TA.on&&e.pointerId===TA.id)aimAt(e)});
+const aimEnd=e=>{if(e.pointerId===TA.id)TA.on=false};
+cv.addEventListener('pointerup',aimEnd);cv.addEventListener('pointercancel',aimEnd);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+// převede cílový úhel na vstupy: případně 1 krok na otočení, pak ↑/↓ dokud úhel nesedí
+function aimAssist(i){
+  if(TA.aim==null)return;
+  const f=S.cur;
+  if(S.state!=='aim'||f!==TA.f||!f||!f.alive){TA.aim=null;return}
+  if(S.charging||i.l||i.r||i.u||i.d)return;
+  if(TA.face&&TA.face!==f.face){if(S.move>0&&f.gr){if(TA.face<0)i.l=true;else i.r=true;return}TA.face=0}
+  TA.face=0;
+  const d=TA.aim-f.aim;
+  if(d>.0125)i.u=true;else if(d<-.0125)i.d=true;else if(!TA.on)TA.aim=null;
+}
+let TOUCH=false;try{const v=localStorage.getItem('kvetiny-touch');TOUCH=v?v==='1':(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0)}catch(_){}
+function touchSet(on,save){TOUCH=on;document.body.classList.toggle('touch',on);document.getElementById('touchBtn').textContent='Dotyk: '+(on?'zap.':'vyp.');if(save)try{localStorage.setItem('kvetiny-touch',on?'1':'0')}catch(_){}}
+document.getElementById('touchBtn').addEventListener('click',()=>{touchSet(!TOUCH,1);cv.focus()});touchSet(TOUCH);
+const fireB=document.getElementById('fireB'),pads=[document.getElementById('padL'),document.getElementById('padR')];let padKey='';
+function syncPad(){
+  if(!TOUCH)return;
+  const act=(S.state==='aim'||S.state==='retreat')&&myTurn(),end=S.state==='aim'&&S.turns&&S.turns[S.team]===1,k=act+'|'+end+'|'+S.state;
+  fireB.style.setProperty('--pw',S.charging?S.power.toFixed(2):0);
+  if(k===padKey)return;padKey=k;
+  pads[0].classList.toggle('off',!act);pads[1].classList.toggle('off',!act||S.state!=='aim');
+  fireB.classList.toggle('end',!!end);fireB.innerHTML=end?'Konec<br>tahu':'Střela<small>podržet</small>';
+  if(!act){for(const [,h] of held)h[1].classList.remove('down');for(const [,h] of held)keys.delete(h[0]);held.clear()}
 }
 
 // ====== SPRITY (dočasná grafika, SVG z grafika/placeholder) ======
@@ -1182,7 +1263,7 @@ function drawHud(){
     ctx.fillStyle=g;ctx.fillRect(cx+93,cy+55,188*p,7);
     const mv=Math.min(1,S.move/((S.turns[S.team]===1?MOVE*2:MOVE)*(CA(f).move||1)));txt(`POHYB: ${Math.round(mv*100)} %`,cx+92,cy+78,`800 ${h2?13:12}px ${FONT_U}`,mv>0?cf:'#ff6b7a',OL,4,'left');
     ctx.fillStyle='rgba(0,0,0,.5)';rr(cx+92,cy+84,190,9,4);ctx.fill();ctx.fillStyle=mv>.25?TEAMS[f.team].petal:'#ff4757';ctx.fillRect(cx+93,cy+85,188*mv,7);
-    txt('↑↓ MÍŘENÍ   ENTER SKOK   ← → CHŮZE',cx+92,cy+104,`800 11px ${FONT_U}`,h2?'#ffe9b0':'#9fb2a8',OL,4,'left');
+    txt(TOUCH?'TÁHNI PO HŘE = MÍŘENÍ   ◀ ▶ CHŮZE':'↑↓ MÍŘENÍ   ENTER SKOK   ← → CHŮZE',cx+92,cy+104,`800 11px ${FONT_U}`,h2?'#ffe9b0':'#9fb2a8',OL,4,'left');
   }
   // online stav
   if(NET.on&&S.state!=='over'){
@@ -1238,7 +1319,7 @@ function draw(){
   // zvuk nabíjení, výběr zbraně
   chargeSnd(S.charging&&S.state==='aim'?S.power:null);
   const ws=S.wpn?S.wpn[S.team]:0;if(S.state==='aim'&&ws!==V.wsel&&V.wsel>=0)sfx.sel();V.wsel=S.state==='aim'?ws:-1;
-  syncWeapons();
+  syncWeapons();syncPad();
 }
 
 // ====== ZBRANĚ V LIŠTĚ ======

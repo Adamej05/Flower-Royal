@@ -74,6 +74,10 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 ## Ovládání
 ← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1 až 6 nebo Tab = zbraň (jen odemčené).
 
+### Dotyk a myš (tablet, 2026-12-17)
+- Sekce `// ====== DOTYK A MYŠ ======`. Tlačítka pod hrou (`#padL`: ◀ skok ▶, `#padR`: ▲ ▼ a velká Střela, podržet = síla, v 1. kole „Konec tahu“). Zapínají se v hlavičce **Dotyk: zap./vyp.** (uloží se v `kvetiny-touch`), na dotykovém zařízení zapnuté samo. Na výšku jsou tlačítka v řádku pod lištou zbraní.
+- Táhnutí prstem nebo myší po hře = mířit na to místo (`aimAt` -> `TA`). `aimAssist()` převede cílový úhel na běžné vstupy (1 krok na otočení, pak ↑/↓), takže logika i online lockstep zůstávají beze změny. Tlačítka jen přidávají kódy kláves do `keys`.
+
 ## Architektura (sekce v `<script>`, označené `// ====== NÁZEV ======`)
 - **KONSTANTY**: logická plocha 1600×900, `WATER`, gravitace `G`, `WIND_K`, délka tahu `TURN`, ústup `RETREAT`. Simulace běží v pevném kroku 60 Hz (`STEP`).
 - **ZBRANĚ**: `WEAPONS` (co hráč vybírá: id, název, popis, rychlost) a `KIND` (chování střely: vliv větru, poloměr výbuchu `rad`, poškození `dmg`, odhoz `push`, `bounce`, `fuse` v tickách, `cluster`, `cloud`). Novou zbraň přidáš záznamem do obou + případně větví v `detonate()` a `drawProj()`.
