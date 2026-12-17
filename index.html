@@ -52,6 +52,8 @@ button.ghost:active{transform:translateY(1px)}
 .hbtns button{min-height:36px;font-size:13px;padding:5px 14px;border-radius:999px}
 button:disabled{filter:grayscale(1) brightness(.7);cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+label.chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:700;cursor:pointer}label.chk input{width:20px;height:20px;accent-color:var(--p0)}label.chk small{flex-basis:100%;margin-left:28px;font:600 11px Rubik;color:var(--mut);text-transform:none;letter-spacing:0}label.chk{flex-wrap:wrap;row-gap:2px}
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.slots select{min-width:0;font-size:14px;padding-left:8px;padding-right:4px}.slots select[hidden]{display:none}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .note{font-size:13px;color:var(--mut);margin:0}
 .vs{display:flex;align-items:center;justify-content:center;gap:10px;font:900 italic 13px Rubik;color:var(--mut);margin:-4px 0}
@@ -155,13 +157,14 @@ body.touch .keys{display:none}
       </div>
       <label>Soupeř (hráč 2)<select id="ai"><option value="0">Člověk na tomto PC</option><option value="1">Počítač: snadný</option><option value="2">Počítač: střední</option><option value="3">Počítač: těžký</option></select></label>
       <div class="row">
-        <label>Postava hráče 1<select id="c1" class="chSel"></select><small class="chInfo" data-for="c1"></small></label>
-        <label>Postava hráče 2<select id="c2" class="chSel"></select><small class="chInfo" data-for="c2"></small></label>
+        <label>Postavy hráče 1<span class="slots"><select id="c1" class="chSel"></select><select id="c1b" class="chSel xs" data-inf="c1"></select><select id="c1c" class="chSel xs" data-inf="c1"></select><select id="c1d" class="chSel xs" data-inf="c1"></select></span><small class="chInfo" data-for="c1"></small></label>
+        <label>Postavy hráče 2<span class="slots"><select id="c2" class="chSel"></select><select id="c2b" class="chSel xs" data-inf="c2"></select><select id="c2c" class="chSel xs" data-inf="c2"></select><select id="c2d" class="chSel xs" data-inf="c2"></select></span><small class="chInfo" data-for="c2"></small></label>
       </div>
       <div class="row">
         <label>Květin na hráče<select id="per"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
         <label>Mapa<select id="map" class="mapSel"></select></label>
       </div>
+      <label class="chk"><input type="checkbox" id="mMus"> Hudba v pozadí <small>Zvuky zbraní a výbuchů zůstanou (ty vypíná tlačítko Zvuk nahoře).</small></label>
       <button type="submit">Hrát na jednom PC</button>
       <div class="vs">nebo</div>
       <button type="button" id="onlineBtn" class="blue">Online hra (2 počítače)</button>
@@ -173,7 +176,7 @@ body.touch .keys{display:none}
       <div class="eyebrow">Online</div>
       <h2 id="netTitle">Online hra</h2>
       <label>Tvoje jméno<input id="nName" maxlength="14" value="Hráč"></label>
-      <label>Tvoje postava<select id="nChar" class="chSel"></select><small class="chInfo" data-for="nChar"></small></label>
+      <label>Tvoje postavy<span class="slots"><select id="nChar" class="chSel"></select><select id="nCharb" class="chSel xs" data-inf="nChar"></select><select id="nCharc" class="chSel xs" data-inf="nChar"></select><select id="nChard" class="chSel xs" data-inf="nChar"></select></span><small class="chInfo" data-for="nChar"></small></label>
       <div class="row" id="nPerRow">
         <label>Květin na hráče<select id="nPer"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
         <label>Mapa<select id="nMap" class="mapSel"></select></label>
@@ -226,8 +229,8 @@ const KIND={
   thorn:{g:0.45,wind:.25,rad:22,dmg:41,push:5},
   seed:{g:0.75,wind:.5,bounce:1,fuse:180,rad:36,dmg:48,push:7,cluster:5},
   seedlet:{g:1,wind:.3,rad:18,dmg:19,push:3},
-  acid:{g:0.75,wind:.9,rad:16,dmg:15,push:2,cloud:1},
-  drop:{g:1,wind:.6,rad:9,dmg:8,push:.6},
+  acid:{g:0.75,wind:.9,rad:16,dmg:17,push:2,cloud:1}, // Pepa 2026-12-17: kyselý déšť +10 % (15→17, kapky 8→9)
+  drop:{g:1,wind:.6,rad:9,dmg:9,push:.6},
   root:{g:0.7,wind:.4,rad:16,dmg:12,push:2,runner:1},
   rootrun:{g:1,wind:0,rad:20,dmg:13,push:3},
   pumpkin:{g:1,wind:.5,rad:72,dmg:62,push:11},
@@ -245,13 +248,13 @@ const TEAMS=[{name:'',petal:'#8bea3c',dark:'#3f9a1f',rgb:'139,234,60'},{name:'',
 // regen = životy na začátku každého vlastního tahu, steal = podíl způsobeného poškození, který si vyléčí
 const CHARS={
   ruze:{names:['Růženka','Šípek','Rozárka','Trnka'],name:'Růže',abil:'Ostré trny',info:'+10 % poškození',dmg:1.1},
-  slunecnice:{names:['Slunda','Zlatka','Sluníčko','Semínko'],name:'Slunečnice',abil:'Fotosyntéza',info:'+5 životů na začátku každého svého tahu',regen:5},
+  slunecnice:{names:['Slunda','Zlatka','Sluníčko','Semínko'],name:'Slunečnice',abil:'Fotosyntéza',info:'+3 životy na začátku každého svého tahu',regen:3},
   masozravka:{names:['Chňapka','Mucholapka','Hladovka','Kousek'],name:'Masožravka',abil:'Hlad',info:'vyléčí si 25 % poškození, které způsobí',steal:.25},
   kaktus:{names:['Pichlík','Ostnáč','Kaktík','Bodlinka'],name:'Kaktus',abil:'Tlustá kůže',info:'125 životů místo 100',hp:125},
   tulipan:{names:['Tulina','Lilka','Tulipánek','Fialka'],name:'Tulipán',abil:'Lehký krok',info:'+25 % pohybu a delší skok',move:1.25},
   bodlak:{names:['Bodla','Ostnatka','Bodlíček','Pichlavka'],name:'Bodlák',abil:'Ostny',info:'brnění 3 od začátku (každý zásah o 3 menší)',armor:3},
 };
-const CH_IDS=Object.keys(CHARS),chOk=(v,d)=>CHARS[v]?v:d,CA=f=>CHARS[f.sp]||{},maxHp=f=>CA(f).hp||100;
+const CH_IDS=Object.keys(CHARS),chOk=(v,d)=>CHARS[v]?v:d,chArr=(v,d)=>{const a=Array.isArray(v)?v:[v],f=chOk(a[0],d);return [0,1,2,3].map(k=>chOk(a[k],f))},CA=f=>CHARS[f.sp]||{},maxHp=f=>CA(f).hp||100;
 const NAMES=[['Růženka','Kopretka','Fialka','Lilie'],['Slunda','Tulipán','Pivoňka','Mák']];
 
 // ====== PLÁTNA ======
@@ -518,7 +521,7 @@ let flowers=[],proj=[],clouds=[],parts=[],pops=[],S={state:'menu',tick:0,shake:0
 
 function spawnY(x){for(let y=0;y<H;y++)if(solid(x,y))return y-1;return -1}
 function newGame(n1,n2,per,seed,map,ch){
-  ch=[chOk(ch&&ch[0],'ruze'),chOk(ch&&ch[1],'slunecnice')];
+  ch=[chArr(ch&&ch[0],'ruze'),chArr(ch&&ch[1],'slunecnice')];const used=new Set();
   R=mkRng(seed);COS=seed^0x5bd1e995;TEAMS[0].name=n1;TEAMS[1].name=n2;S.map=map;genTerrain(map);
   flowers=[];proj=[];clouds=[];parts=[];pops=[];
   const n=per*2,slots=[];
@@ -526,7 +529,7 @@ function newGame(n1,n2,per,seed,map,ch){
   for(let i=n-1;i>0;i--){const j=Math.floor(R()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}
   slots.forEach((x0,i)=>{
     let x=x0,y=spawnY(x);for(let k=0;k<40&&(y<0||y>WATER-30);k++){x=140+((x+37-140)%(W-280));y=spawnY(x)}
-    const t=i%2,C=CHARS[ch[t]];flowers.push({team:t,sp:ch[t],name:t&&ch[0]===ch[1]?C.names[3-(i>>1)]:C.names[i>>1],x,y,vx:0,vy:0,hp:C.hp||100,armor:C.armor||0,alive:true,had:0,dead:null,face:x<W/2?1:-1,gr:true,aim:.6,anim:R()*6});
+    const t=i%2,sp=ch[t][i>>1],C=CHARS[sp],nm=C.names.find(q=>!used.has(q))||C.names[0];used.add(nm);flowers.push({team:t,sp,name:nm,x,y,vx:0,vy:0,hp:C.hp||100,armor:C.armor||0,alive:true,had:0,dead:null,face:x<W/2?1:-1,gr:true,aim:.6,anim:R()*6});
   });
   S={state:'aim',storm:0,tw:0,tph:0,noCredit:0,team:R()<.5?0:1,idx:[0,0],wpn:[0,0],tick:0,shake:0,wind:0,map,turns:[0,0],dealt:[0,0],ammo:[0,0],boost:[1,1],crates:[],first:0,ok:[WEAPONS.map(w=>!w.un),WEAPONS.map(w=>!w.un)]};
   V.thp=[null,null];S.first=S.team;stNew();
@@ -880,7 +883,7 @@ function musTick(){
   while(MUS.next<a.currentTime+.35){musStep(MUS.next,MUS.step++);MUS.next+=M16}
 }
 function musSet(on,save){MUS.on=on;if(MUS.g)MUS.g.gain.setTargetAtTime(on?.5:0,SND.ac.currentTime,.1);
-  const b=document.getElementById('musBtn');if(b)b.textContent='Hudba: '+(on?'zap.':'vyp.');if(save)try{localStorage.setItem('kvetiny-mus',on?'1':'0')}catch(e){}}
+  const b=document.getElementById('musBtn');if(b)b.textContent='Hudba: '+(on?'zap.':'vyp.');const c=document.getElementById('mMus');if(c)c.checked=on;if(save)try{localStorage.setItem('kvetiny-mus',on?'1':'0')}catch(e){}}
 setInterval(musTick,90);
 
 // ====== STATISTIKY (jen sbírá události z ev(), hru neovlivní; online je oba počítače spočítají stejně) ======
@@ -1597,16 +1600,23 @@ function syncWeapons(){
 // ====== MENU ======
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.mapSel').forEach(sel=>{sel.innerHTML='<option value="">Náhodná</option>'+MAPS.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')});
-document.querySelectorAll('.chSel').forEach(sel=>{sel.innerHTML=CH_IDS.map(k=>`<option value="${k}">${CHARS[k].name}</option>`).join('');
-  const inf=document.querySelector(`.chInfo[data-for="${sel.id}"]`),up=()=>{inf.textContent='★ '+CHARS[sel.value].abil+': '+CHARS[sel.value].info};sel.addEventListener('change',up);sel.upd=up});
+document.querySelectorAll('.chSel').forEach(sel=>{const x=sel.dataset.inf;sel.innerHTML=(x?'<option value="">= jako 1.</option>':'')+CH_IDS.map(k=>`<option value="${k}">${CHARS[k].name}</option>`).join('');
+  const inf=document.querySelector(`.chInfo[data-for="${x||sel.id}"]`),up=()=>{const v=sel.value||$(x).value;inf.textContent='★ '+CHARS[v].name+' · '+CHARS[v].abil+': '+CHARS[v].info};sel.addEventListener('change',up);sel.upd=up});
+// SMÍŠENÉ TÝMY: každá květina v týmu může být jiná postava (výběr pro každé místo, ukazuje se tolik, kolik je květin)
+const chList=id=>{const a=$(id).value;return [a,$(id+'b').value||a,$(id+'c').value||a,$(id+'d').value||a]};
+const chSetL=(id,l)=>{if(!Array.isArray(l))l=[l];chSet(id,l[0]);['b','c','d'].forEach((q,k)=>{const e=$(id+q),v=l[k+1];e.value=CHARS[v]&&v!==l[0]?v:''})};
+const slotVis=(id,n)=>['b','c','d'].forEach((q,k)=>$(id+q).hidden=k+2>n);
+const slotsUpd=()=>{const n=+$('per').value;slotVis('c1',n);slotVis('c2',n);slotVis('nChar',+$('nPer').value)};
 const chSet=(id,v)=>{const e=$(id);e.value=chOk(v,e.value);e.upd()};chSet('c1','ruze');chSet('c2','slunecnice');chSet('nChar','ruze');
+$('per').addEventListener('change',slotsUpd);$('nPer').addEventListener('change',slotsUpd);
 const pickMap=v=>v||MAPS[Math.floor(Math.random()*MAPS.length)].id;
-try{const s=JSON.parse(localStorage.getItem('kvetiny-menu')||'null');if(s){$('n1').value=s.n1;$('n2').value=s.n2;$('per').value=s.per;$('map').value=s.map||'';$('nMap').value=s.map||'';chSet('c1',s.c1);chSet('c2',s.c2);chSet('nChar',s.nc);$('ai').value=s.ai||0}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('kvetiny-menu')||'null');if(s){$('n1').value=s.n1;$('n2').value=s.n2;$('per').value=s.per;$('map').value=s.map||'';$('nMap').value=s.map||'';chSetL('c1',s.c1);chSetL('c2',s.c2);chSetL('nChar',s.nc);$('ai').value=s.ai||0}}catch(e){}
+slotsUpd();
 $('ai').addEventListener('change',()=>{const n=$('n2'),v=n.value.trim();if(+$('ai').value&&(!v||v==='Hráč 2'))n.value='Počítač';else if(!+$('ai').value&&v==='Počítač')n.value='Hráč 2'});
 let last={};
 function start(){
   AI.lvl=+$('ai').value;AI.key='';const n2=$('n2').value.trim();
-  last={ai:AI.lvl,n1:$('n1').value.trim()||'Hráč 1',n2:AI.lvl&&(!n2||n2==='Hráč 2')?'Počítač':n2||'Hráč 2',per:+$('per').value,map:$('map').value,c1:$('c1').value,c2:$('c2').value,nc:$('nChar').value};
+  last={ai:AI.lvl,n1:$('n1').value.trim()||'Hráč 1',n2:AI.lvl&&(!n2||n2==='Hráč 2')?'Počítač':n2||'Hráč 2',per:+$('per').value,map:$('map').value,c1:chList('c1'),c2:chList('c2'),nc:chList('nChar')};
   try{localStorage.setItem('kvetiny-menu',JSON.stringify(last))}catch(e){}
   $('menu').hidden=true;$('over').hidden=true;V.unl=[];V.mev=V.cracks=V.rainfx=null;newGame(last.n1,last.n2,last.per,Math.floor(Math.random()*1e9),pickMap(last.map),[last.c1,last.c2]);cv.focus();
 }
@@ -1618,6 +1628,7 @@ cv.addEventListener('click',()=>cv.focus());
 const sndLbl=()=>{$('sndBtn').textContent=SND.on?'Zvuk: zap.':'Zvuk: vyp.'};sndLbl();
 $('hudBtn').addEventListener('click',()=>{hudSet(!HUD2);cv.focus()});hudSet(HUD2);
 $('musBtn').addEventListener('click',()=>{AC();musSet(!MUS.on,1);cv.focus()});musSet(MUS.on);
+$('mMus').addEventListener('change',()=>{AC();musSet($('mMus').checked,1)});
 $('sndBtn').addEventListener('click',()=>{SND.on=!SND.on;try{localStorage.setItem('kvetiny-snd',SND.on?'1':'0')}catch(e){}if(!SND.on)chargeSnd(null);else AC();sndLbl();cv.focus()});
 addEventListener('pointerdown',()=>AC(),{once:true});
 
@@ -1674,7 +1685,7 @@ function openNet(joinCode){
   try{const s=JSON.parse(localStorage.getItem('kvetiny-menu')||'null');if(s&&s.me)$('nName').value=s.me}catch(e){}
 }
 async function netGo(){
-  NET.name=$('nName').value.trim()||'Hráč';NET.per=+$('nPer').value;NET.map=$('nMap').value;NET.ch=$('nChar').value;
+  NET.name=$('nName').value.trim()||'Hráč';NET.per=+$('nPer').value;NET.map=$('nMap').value;NET.ch=chList('nChar');
   try{const o=JSON.parse(localStorage.getItem('kvetiny-menu')||'{}');o.nc=NET.ch;localStorage.setItem('kvetiny-menu',JSON.stringify(o))}catch(e){}
   try{const s=JSON.parse(localStorage.getItem('kvetiny-menu')||'{}')||{};s.me=NET.name;localStorage.setItem('kvetiny-menu',JSON.stringify(s))}catch(e){}
   $('nGo').disabled=true;nStatus('Připojuji se…');
@@ -1714,13 +1725,13 @@ function netBegin(m){
   V.unl=[];V.mev=V.cracks=V.rainfx=null;newGame(m.n1,m.n2,m.per,m.seed,m.map||'kopce',m.ch);cv.focus();
 }
 function hostStart(){
-  const m={t:'start',g:NET.g+1,seed:Math.floor(Math.random()*1e9),n1:NET.name,n2:NET.opp,per:NET.per,map:pickMap(NET.map),ch:[chOk(NET.ch,'ruze'),NET.oppCh||'slunecnice']};
+  const m={t:'start',g:NET.g+1,seed:Math.floor(Math.random()*1e9),n1:NET.name,n2:NET.opp,per:NET.per,map:pickMap(NET.map),ch:[chArr(NET.ch,'ruze'),NET.oppCh||chArr(0,'slunecnice')]};
   send(m);netBegin(m);
 }
 function netAgain(){if(NET.host)hostStart();else{send({t:'again'});$('win').textContent='Čekám na soupeře…'}}
 function onData(m){
   if(!m||typeof m!=='object')return;NET.rx=Date.now();
-  if(m.t==='hello'&&NET.host){NET.opp=String(m.name||'Soupeř').slice(0,14);NET.oppCh=chOk(m.ch,'slunecnice');hostStart()}
+  if(m.t==='hello'&&NET.host){NET.opp=String(m.name||'Soupeř').slice(0,14);NET.oppCh=chArr(m.ch,'slunecnice');hostStart()}
   else if(m.t==='start'&&!NET.host)netBegin(m);
   else if(m.t==='again'&&NET.host&&S.state==='over')hostStart();
   else if(m.t==='rm'){RM.asked=false;rmShow('Odveta?',`${NET.host?NET.opp:'Soupeř'} navrhuje začít novou hru. Souhlasíš?`,true)}
