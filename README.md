@@ -65,6 +65,12 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Štít = 20 bodů (`f.shield`), pohlcuje poškození, dokud se nevyčerpá. Nový bonus Brnění (`armor`): +2 natrvalo (`f.armor`), každý zásah o 2 menší (min. 1).
 - Bonus jde sebrat i zásahem: střela se o semínko zastaví a výbuch ho dá kytce, která je na tahu.
 
+## Chibi grafika (2026-12-17)
+- Postavy ve stylu kaktusu: růže, slunečnice, masožravka (Pepa, Gemini). Zdroje v projektových souborech `grafika/chibi/` (`<postava>_sheet_chibi.png` 6 řádků: klid 4, chůze 6, míření 3, zásah 3, smrt 6, skok 3; `<postava>_portret_chibi.png`).
+- Atlasy: `python3 nastroje/build_chibi.py <složka se zdroji + kaktus_sprite_sheet_C_pouzity.png> assets/postavy`, JSON z `meta.json` jde do `CHAR_META`. Výšky ve hře `CHAR_H` (56 až 60 px). Při výměně obrázků zvyš `ASSET_V`.
+- Týmy `SPECIES`: tým 0 růže + kaktus, tým 1 slunečnice + masožravka.
+- Bonusy: `python3 nastroje/build_bonusy.py bonusy_sheet.png assets` udělá `assets/bonusy.webp` a vypíše `BONUS_META` (semínka, 3 náklony chmýří, záblesk 4 snímky). Kreslí `drawCrate()` přes `bimg()`; dokud se obrázek nenačte, kreslí se staré vektorové semínko.
+
 ## Ovládání
 ← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1 až 6 nebo Tab = zbraň (jen odemčené).
 
@@ -84,3 +90,9 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - **Dočasná grafika (2026-12-16)**: sekce `// ====== SPRITY ======`. SVG z `grafika/placeholder/` vložené do `SPR_SRC` (bez metadat), předkreslené do canvasu. Druhy: tým 0 růže + masožravka, tým 1 slunečnice + kaktus (`SPECIES`, kosmetické pole `f.sp`, není v `stateHash`). `drawFlowerSpr()`, `drawProj()` a ikony zbraní je používají; dokud se nenačtou, kreslí se původní kód. Výměna za PNG: do `SPR_SRC[klíč]` dej URL/data URL, velikost v `SPR_SIZE`.
 - **Grafika (krok 3)**: kreslení květin je v `drawFlower()`, střel v `drawProj()`, pozadí v `paintBg()`, textura země v `paintTerrain()`. Sprity nahradí tyto funkce; hitbox květiny: nohy v (x,y), střed hlavy ~ (x, y-20), výška ~ 40 px.
 - Test: `/home/claude/t/test.mjs` (Playwright, lokální, nemusí přežít) spouští hru, střílí a simuluje celou hru přes `__game.tick`.
+
+## Textury map (2026-12-17)
+- Zdroj: Pepův list z Gemini (5 sloupců: kopce, ostrovy, kanon, veze, jeskyne; nahoře textura země, dole horní okraj s trávou/kameny na černém pozadí).
+- `nastroje/build_mapy.py` list rozřeže, okraje zprůhlední a uloží `assets/mapy.webp` + JSON pro `MAP_ART` v index.html.
+- `paintTerrain()` bere barvu země z textury mapy (zrcadlené dlaždice 256 px, mírné ztmavení do hloubky) a na každý povrch kreslí horní okraj (`TOPK` = měřítko). Bez načteného obrázku se kreslí původní procedurální zemina.
+- Pozadí map zatím chybí (čeká na grafiku).

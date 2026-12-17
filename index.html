@@ -69,7 +69,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #weapons .nm{margin-top:6px;line-height:1.1}
 #weapons .dm{font:800 10.5px Rubik;font-style:normal;color:#ffb36b;letter-spacing:0;white-space:nowrap}
 #weapons .lk{display:none;position:absolute;inset:0;background:rgba(10,16,18,.78);flex-direction:column;align-items:center;justify-content:center;font-size:18px;line-height:1;gap:3px;text-align:center}
-#weapons .lk small{font:800 9.5px/1.15 Rubik;color:#dfe8e2;padding:0 3px;letter-spacing:0;font-style:normal}
+#weapons .lk small{font:800 8.5px/1.1 Rubik;color:#dfe8e2;padding:0 3px;letter-spacing:0;font-style:normal}
 #weapons button.locked .lk{display:flex}
 #weapons button.locked .nm{color:#6d7c78}
 #weapons button.locked{cursor:not-allowed}
@@ -219,7 +219,7 @@ const waves=(n,a0,a1,f0,f1)=>Array.from({length:n},(_,i)=>({a:(R()*(a1-a0)+a0)/(
 const wsum=(ws,x)=>ws.reduce((h,w)=>h+Math.sin(x*w.f+w.p)*w.a,0);
 const edge=(x,k=1.6)=>{const e=Math.min(x,W-1-x);return e<140?(140-e)*k:0};
 function genTerrain(map){
-  mask.fill(0);
+  CURMAP=map;mask.fill(0);
   if(map==='ostrovy'){
     // 4 až 5 ostrovů z vody, mezi nimi voda, nad průlivy plovoucí ostrůvky
     const n=4+Math.floor(R()*2),ws=waves(2,15,30,.006,.01);
@@ -265,9 +265,17 @@ function genTerrain(map){
   for(let y=0;y<TOP;y++)for(let x=0;x<W;x++)mask[y*W+x]=0;
   cR=mkRng(COS);paintTerrain();paintBg();
 }
+// GRAFIKA MAP (Pepovy textury z Gemini): textura země + horní okraj pro každou mapu, assets/mapy.webp
+const MAP_ART={"kopce":{"base":81,"tex":[0,0,256,256],"top":[0,512,512,293]},"ostrovy":{"base":60,"tex":[256,0,256,256],"top":[0,807,512,288]},"kanon":{"base":69,"tex":[512,0,256,256],"top":[0,1097,512,263]},"veze":{"base":64,"tex":[768,0,256,256],"top":[0,1362,512,319]},"jeskyne":{"base":102,"tex":[0,256,256,256],"top":[0,1683,512,316]}},TOPK=.32;let CURMAP='kopce';
+const MAPIMG=new Image(),TEXD={};
+MAPIMG.onload=()=>{const c=mk(256,256),g=c.getContext('2d');
+  for(const k in MAP_ART){const t=MAP_ART[k].tex;g.clearRect(0,0,256,256);g.drawImage(MAPIMG,t[0],t[1],t[2],t[3],0,0,256,256);TEXD[k]=g.getImageData(0,0,256,256).data}
+  cR=mkRng(COS);paintTerrain()}; // překreslí aktuální mapu, až se obrázek načte
+MAPIMG.src='assets/mapy.webp?v=1';
 // barvy zeminy: [hloubka 0..1] -> rgb
 const lerp=(a,b,t)=>a+(b-a)*t;
 function paintTerrain(){
+  const TD=TEXD[CURMAP],TOPA=TD&&MAP_ART[CURMAP];
   const img=tctx.createImageData(W,H),d=img.data,bel=new Int16Array(H);
   for(let x=0;x<W;x++){
     let b=0;for(let y=H-1;y>=0;y--){b=mask[y*W+x]?b+1:0;bel[y]=b}
@@ -277,7 +285,8 @@ function paintTerrain(){
     for(let y=0;y<H;y++){
       const i=y*W+x;if(!mask[i]){dep=0;continue}dep++;
       const n=1+(hsh(x,y)-.5)*.16;let r,g,b2;
-      if(dep<=2){r=222;g=255;b2=140}
+      if(TD){let tx=x%512,ty=y%512;if(tx>255)tx=511-tx;if(ty>255)ty=511-ty;const q=(ty*256+tx)*4,k=1-Math.min(.3,Math.max(0,y-TOP)/1400);r=TD[q]*k;g=TD[q+1]*k;b2=TD[q+2]*k}
+      else if(dep<=2){r=222;g=255;b2=140}
       else if(dep<fr){const t=(dep-2)/(fr-2);r=lerp(146,62,t);g=lerp(220,138,t);b2=lerp(70,40,t)}
       else if(dep<fr+3){r=62;g=60;b2=30}
       else{
@@ -293,6 +302,10 @@ function paintTerrain(){
       const o=i*4;d[o]=r*n*sh;d[o+1]=g*n*sh;d[o+2]=b2*n*sh;d[o+3]=255}
   }
   tctx.putImageData(img,0,0);
+  if(TOPA){const t=TOPA.top,b=TOPA.base*TOPK,h=t[3]*TOPK,sw=t[2];
+    for(let x=0;x<W;x++){let c=Math.floor(x/TOPK)%(sw*2);if(c>=sw)c=sw*2-1-c;
+      for(let y=TOP;y<WATER;y++)if(mask[y*W+x]&&!mask[(y-1)*W+x])tctx.drawImage(MAPIMG,t[0]+c,t[1],1/TOPK,t[3],x,y-b,1,h)}
+    return}
   // ozdoby na povrchu: tráva, kytičky, houby, kameny
   tctx.save();tctx.globalCompositeOperation='source-atop';tctx.lineCap='round';
   for(let x=10;x<W-10;x+=30+Math.floor(cR()*70)){let y=0;while(y<H&&!mask[y*W+x])y++;if(y>=WATER-30)continue;
@@ -665,7 +678,7 @@ function chargeSnd(p){
 
 // ====== EFEKTY (jen vzhled: částice, nápisy, zvuk; nepoužívá R()) ======
 const rnd=(a,b)=>a+Math.random()*(b-a);
-const V={cx:W/2,cy:H/2,z:1,punch:0,flash:0,fc:'255,240,200',t:0,sec:-1,wsel:-1,thp:[null,null],amb:[],sky:[],unl:[]};
+const V={cx:W/2,cy:H/2,z:1,punch:0,flash:0,fc:'255,240,200',t:0,sec:-1,wsel:-1,thp:[null,null],amb:[],sky:[],unl:[],fxs:[]};
 const SOIL=['#6b3f2a','#4a2a22','#8a5236','#3a2030','#7ee04a'];
 function addP(p){if(parts.length<1100)parts.push(p)}
 function ev(type,a,b,c,d,e,f){
@@ -698,7 +711,7 @@ function ev(type,a,b,c,d,e,f){
   case 'jump':a.jT=7;sfx.jump();break;
   case 'turn':sfx.turn();break;
   case 'unlock':V.unl.push({t:a,i:b,l:200});sfx.win();break;
-  case 'crate':{const fl=a,c=b,C=CRATES.find(q=>q.id===c.ty);pops.push({x:fl.x,y:fl.y-90,t:100,s:C.name.toUpperCase()+'!',c:C.col,big:1});
+  case 'crate':{const fl=a,c=b,C=CRATES.find(q=>q.id===c.ty);V.fxs.push({x:c.x,y:c.y-16,t:0});pops.push({x:fl.x,y:fl.y-90,t:100,s:C.name.toUpperCase()+'!',c:C.col,big:1});
     for(let i=0;i<24;i++)addP({t:'spark',x:c.x,y:c.y-10,vx:rnd(-4,4),vy:rnd(-6,-1),l:rnd(18,34),L:34,c:'255,240,160'});
     addP({t:'glow',x:c.x,y:c.y-10,r:60,l:16,L:16,c:'255,230,140'});sfx.sel();sfx.turn();break}
   case 'crateBoom':{for(let i=0;i<14;i++)addP({t:'deb',x:a.x,y:a.y-10,vx:rnd(-4,4),vy:rnd(-6,-1),l:rnd(30,60),L:60,z:rnd(3,6),r:rnd(0,6),vr:rnd(-.3,.3),c:'#b57a3c'});break}
@@ -759,13 +772,13 @@ const SPR_SRC={"rose": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100
 // ====== POSTAVY (sprite sheety z grafika/postavy -> atlasy assets/postavy/*.webp) ======
 // CHAR_META[postava][akce] = snímky [x,y,š,v,kotvaX,kotvaY] v atlasu (2x rozlišení, kotva = nohy).
 // Akce: klid, chuze, mireni, zasah, smrt, skok. Nová postava: přidej atlas + meta (skript grafika/postavy/build.py).
-const CHAR_META={"ruze":{"klid":[[0,0,69,144,36,144],[71,0,70,147,36,147],[143,0,75,142,37,142],[220,0,69,143,36,143]],"chuze":[[291,0,92,128,48,128],[385,0,96,143,50,143],[483,0,108,144,59,144],[593,0,101,142,55,142],[696,0,110,126,62,126],[808,0,81,143,39,143]],"mireni":[[891,0,90,144,42,144],[0,149,106,140,47,140],[108,149,110,139,49,139]],"zasah":[[220,149,101,144,48,144],[323,149,120,141,56,141],[445,149,122,139,56,139]],"smrt":[[569,149,76,144,36,144],[647,149,96,127,49,127],[745,149,119,97,69,97],[866,149,141,66,81,66],[0,295,141,48,80,48]],"skok":[[143,295,94,124,48,124],[239,295,99,144,53,144],[340,295,117,118,64,118]]},"slunecnice":{"klid":[[0,0,74,144,37,144],[76,0,75,146,38,146],[153,0,76,142,37,142],[231,0,73,144,37,144]],"chuze":[[306,0,94,135,48,135],[402,0,108,140,54,140],[512,0,124,140,65,140],[638,0,110,139,59,139],[750,0,130,126,67,126],[882,0,94,144,46,144]],"mireni":[[0,148,103,144,42,144],[105,148,121,141,49,141],[228,148,117,140,50,140]],"zasah":[[347,148,109,144,48,144],[458,148,118,140,54,140],[578,148,106,142,47,142]],"smrt":[[686,148,78,144,40,144],[766,148,97,125,49,125],[865,148,126,101,74,101],[0,294,148,62,82,62],[150,294,127,37,69,37]],"skok":[[279,294,99,127,53,127],[380,294,103,144,56,144],[485,294,102,118,57,118]]},"kaktus":{"klid":[[0,0,78,108,38,108],[80,0,78,108,38,108],[160,0,78,108,38,108],[240,0,79,108,38,108]],"chuze":[[321,0,80,107,39,107],[403,0,80,102,39,102],[485,0,78,107,37,107],[565,0,79,105,38,105],[646,0,87,108,44,108],[735,0,80,108,38,108]],"mireni":[[817,0,85,108,42,108],[904,0,97,106,44,106],[0,110,107,107,45,107]],"zasah":[[109,110,89,108,44,108],[200,110,112,103,51,103],[314,110,130,107,55,107]],"smrt":[[446,110,88,108,44,108],[536,110,88,107,43,107],[626,110,135,99,67,99],[763,110,133,92,70,92],[0,220,141,78,66,78],[143,220,152,59,77,59]],"skok":[[297,220,95,107,48,107],[394,220,105,104,51,104],[501,220,112,108,55,108]]}},CHAR_RES=2;
-const CHAR_H={ruze:72,slunecnice:72,kaktus:54},CHAR_OLD={ruze:'rose',slunecnice:'sun',kaktus:'cactus'};
-const CHAR={},CHARW={},PORT={},ASSET_V=2; // ASSET_V zvyš při výměně obrázků (prohlížeč pak nepoužije starou kopii)
+const CHAR_META={"ruze":{"klid":[[0,0,74,120,36,120],[76,0,75,120,36,120],[153,0,74,120,35,120],[229,0,74,121,35,121]],"chuze":[[305,0,76,110,36,110],[383,0,74,114,36,114],[459,0,78,111,33,111],[539,0,77,116,37,116],[618,0,88,113,43,113],[708,0,83,113,34,113]],"mireni":[[793,0,81,111,39,111],[876,0,104,105,52,105],[0,123,112,105,49,105]],"zasah":[[114,123,95,104,57,104],[211,123,116,104,69,104],[329,123,133,111,46,111]],"smrt":[[464,123,74,105,38,105],[540,123,80,98,42,98],[622,123,131,87,69,87],[755,123,129,83,65,83],[886,123,137,66,61,66],[0,236,145,55,81,55]],"skok":[[147,236,89,96,40,96],[238,236,101,104,46,104],[341,236,109,96,51,96]]},"slunecnice":{"klid":[[0,0,98,120,47,120],[100,0,97,120,45,120],[199,0,97,120,43,120],[298,0,97,120,45,120]],"chuze":[[397,0,96,113,48,113],[495,0,96,115,50,115],[593,0,97,116,42,116],[692,0,96,116,44,116],[790,0,96,115,46,115],[888,0,96,114,42,114]],"mireni":[[0,122,95,114,47,114],[97,122,106,108,54,108],[205,122,111,106,50,106]],"zasah":[[318,122,95,105,56,105],[415,122,117,108,69,108],[534,122,136,116,48,116]],"smrt":[[672,122,86,102,39,102],[760,122,85,98,44,98],[847,122,134,82,71,82],[0,240,131,74,66,74],[133,240,140,60,66,60],[275,240,149,52,85,52]],"skok":[[426,240,93,95,40,95],[521,240,102,105,46,105],[625,240,111,97,52,97]]},"masozravka":{"klid":[[0,0,82,117,35,117],[84,0,82,112,36,112],[168,0,82,117,35,117],[252,0,82,117,35,117]],"chuze":[[336,0,82,118,36,118],[420,0,82,118,34,118],[504,0,84,119,35,119],[590,0,88,114,39,114],[680,0,81,117,34,117],[763,0,81,118,34,118]],"mireni":[[846,0,96,111,46,111],[0,121,94,111,57,111],[96,121,93,108,57,108]],"zasah":[[191,121,97,111,52,111],[290,121,113,108,59,108],[405,121,92,110,50,110]],"smrt":[[499,121,91,111,35,111],[592,121,96,110,34,110],[690,121,109,95,47,95],[801,121,125,82,41,82],[0,234,123,70,48,70],[125,234,122,56,47,56]],"skok":[[249,234,89,109,37,109],[340,234,92,120,41,120],[434,234,93,105,41,105]]},"kaktus":{"klid":[[0,0,81,112,41,112],[83,0,81,112,41,112],[166,0,81,112,41,112],[249,0,81,112,41,112]],"chuze":[[332,0,82,109,37,109],[416,0,82,105,40,105],[500,0,80,109,33,109],[582,0,81,107,39,107],[665,0,89,111,43,111],[756,0,82,111,37,111]],"mireni":[[840,0,82,104,41,104],[924,0,94,102,46,102],[0,114,103,103,43,103]],"zasah":[[105,114,87,105,54,105],[194,114,109,101,64,101],[305,114,127,104,46,104]],"smrt":[[434,114,79,97,42,97],[515,114,79,96,44,96],[596,114,122,89,65,89],[720,114,120,83,60,83],[842,114,127,70,56,70],[0,221,136,53,75,53]],"skok":[[138,221,85,96,37,96],[225,221,94,94,42,94],[321,221,101,97,47,97]]}};const CHAR_RES=2;
+const CHAR_H={ruze:60,slunecnice:60,masozravka:58,kaktus:56},CHAR_OLD={ruze:'rose',slunecnice:'sun',masozravka:'trap',kaktus:'cactus'};
+const CHAR={},CHARW={},PORT={},ASSET_V=3; // ASSET_V zvyš při výměně obrázků (prohlížeč pak nepoužije starou kopii)
 for(const k in CHAR_META){const im=new Image();im.onload=()=>{CHAR[k]=im;const w=mk(im.width,im.height),g=w.getContext('2d');g.drawImage(im,0,0);
     g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,w.width,w.height);CHARW[k]=w};im.src='assets/postavy/'+k+'.webp?v='+ASSET_V;
   const pi=new Image();pi.onload=()=>{PORT[k]=pi};pi.src='assets/postavy/'+k+'_portret.webp?v='+ASSET_V}
-const SPECIES=[['ruze','kaktus'],['slunecnice','slunecnice']]; // tým 0 / tým 1, střídají se (masožravka zatím chybí)
+const SPECIES=[['ruze','kaktus'],['slunecnice','masozravka']]; // tým 0 / tým 1, střídají se (chibi sprity 2026-12-17)
 const SPR={},SPRW={},SPR_SIZE={rose:54,sun:54,cactus:50,trap:54,grave:40,thorn:22,seed:26,seedlet:12,acid:22,drop:12};
 const sprURL=k=>SPR_SRC[k].startsWith('<svg')?'data:image/svg+xml,'+encodeURIComponent(SPR_SRC[k]):SPR_SRC[k];
 for(const k in SPR_SRC){const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),n=SPR_SIZE[k]*3;c.width=c.height=n;
@@ -850,7 +863,19 @@ function seedPath(ty){
   else{ctx.ellipse(0,-13,10,15,0,0,7)} // dýňové semínko
   ctx.closePath();
 }
+const BONUS_META={"hp":[0,0,55,72],"heal":[57,0,55,72],"dmg":[114,0,55,72],"shield":[171,0,55,72],"armor":[228,0,55,72],"move":[285,0,55,72],"unlock":[342,0,55,72],"pumpkin":[399,0,72,72],"para0":[0,74,90,110],"para1":[92,74,86,110],"para2":[180,74,91,110],"fluff":[273,74,41,40],"fx0":[316,74,116,120],"fx1":[0,196,119,120],"fx2":[121,196,120,118],"fx3":[243,196,120,113]};
+const BONUS=new Image();BONUS.src='assets/bonusy.webp?v='+ASSET_V;
+function bimg(k,x,y,sc=.5,ax=.5,ay=1){const m=BONUS_META[k];if(!m||!BONUS.complete||!BONUS.naturalWidth)return false;
+  ctx.drawImage(BONUS,m[0],m[1],m[2],m[3],x-m[2]*sc*ax,y-m[3]*sc*ay,m[2]*sc,m[3]*sc);return true}
 function drawCrate(c){
+  if(BONUS.complete&&BONUS.naturalWidth){const C=CRATES.find(q=>q.id===c.ty),x=c.x,y=c.y,pu=.5+Math.sin(V.t*.12+c.x)*.5;
+    ctx.save();ctx.translate(x,y);
+    if(!c.gr){const sw=Math.sin(V.t*.05+c.x);ctx.rotate(sw*.12);bimg(sw<-.35?'para1':sw>.35?'para2':'para0',0,-30,.5,.5,1)}
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(0,-17,30+pu*6,C.rgb,.3);ctx.restore();
+    bimg(c.ty,0,1,.62);ctx.restore();
+    if(c.gr){ctx.font=`800 10px ${FONT_U}`;const tw=ctx.measureText(C.name).width+10;ctx.fillStyle='rgba(18,26,30,.8)';rr(x-tw/2,y-56,tw,14,5);ctx.fill();txt(C.name,x,y-45.5,`800 10px ${FONT_U}`,C.col)}
+    return}
+
   const C=CRATES.find(q=>q.id===c.ty),x=c.x,y=c.y,b=c.gr?0:Math.sin(V.t*.06+c.x)*.15;
   ctx.save();ctx.translate(x,y);ctx.rotate(b);ctx.scale(1.35,1.35);
   if(!c.gr){ // chmýří
@@ -1091,6 +1116,7 @@ function draw(){
   drawParts(false);proj.forEach(drawProj);
   ctx.save();ctx.globalCompositeOperation='lighter';drawParts(true);ctx.restore();
   drawWater();drawAim();
+  for(let i=V.fxs.length-1;i>=0;i--){const e=V.fxs[i],f=Math.floor(e.t++/6);if(f>3){V.fxs.splice(i,1);continue}bimg('fx'+f,e.x,e.y,.6,.5,.5)}
   for(const p of pops){const k=p.t>66?1+(p.t-66)/14*.7:1,a=Math.min(1,p.t/20),sz=p.big===2?44:p.big?32:24;
     ctx.save();ctx.globalAlpha=a;ctx.translate(p.x,p.y);ctx.scale(k,k);ctx.rotate(p.big===2?Math.sin(p.t*.2)*.06:0);
     txt(p.s,0,0,`400 ${sz}px ${FONT_D}`,p.c,'#14082a',7);ctx.restore()}
