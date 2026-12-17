@@ -134,7 +134,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <script>
 {
 // ====== KONSTANTY ======
-const MOVE=110,JUMP_COST=28; // pohyb za tah v px (chůze i ústup ze stejné zásoby), skok stojí JUMP_COST
+const MOVE=121,JUMP_COST=28; // pohyb za tah v px (chůze i ústup ze stejné zásoby), skok stojí JUMP_COST
 const W=1600,H=900,WATER=H-46,G=0.22,WIND_K=0.06,TURN=30*60,RETREAT=3*60,STEP=1000/60;
 
 // ====== ZBRANĚ ======
@@ -166,8 +166,8 @@ const KIND={
 // text poškození pro lištu (počítá se z KIND, takže sedí i po změně čísel)
 const dmgText=w=>{const K=KIND,id=w.id;return id==='seed'?`${K.seed.dmg} + 5×${K.seedlet.dmg}`:id==='root'?`${K.root.dmg} + 6×${K.rootrun.dmg}`:
   id==='acid'?`${K.acid.dmg} + 16×${K.drop.dmg}`:id==='bee'?`3×${K.bee.dmg}`:`${K[id].dmg}`};
-const unShort=u=>!u?'':[u.turn?`${u.turn}. kolo`:'',u.dmg?`${u.dmg} poškození`:'',u.lost?`ztráta ${Math.round(u.lost*100)} %`:''].filter(Boolean).join(' / ');
-const unText=u=>!u?'':[u.turn?`${u.turn}. vlastní kolo`:'',u.dmg?`způsob ${u.dmg} poškození`:'',u.lost?`ztrať ${Math.round(u.lost*100)} % životů`:''].filter(Boolean).join(' nebo ');
+const unShort=u=>!u?'':[u.turn?`po ${u.turn} kolech`:'',u.dmg?`${u.dmg} poškození`:'',u.lost?`ztráta ${Math.round(u.lost*100)} %`:''].filter(Boolean).join(' / ');
+const unText=u=>!u?'':[u.turn?`odehraj ${u.turn} svých kol`:'',u.dmg?`způsob ${u.dmg} poškození`:'',u.lost?`ztrať ${Math.round(u.lost*100)} % životů`:''].filter(Boolean).join(' nebo ');
 const TEAMS=[{name:'',petal:'#8bea3c',dark:'#3f9a1f',rgb:'139,234,60'},{name:'',petal:'#ff4fa3',dark:'#c2186b',rgb:'255,79,163'}];
 const NAMES=[['Růženka','Kopretka','Fialka','Lilie'],['Slunda','Tulipán','Pivoňka','Mák']];
 
@@ -415,10 +415,11 @@ const aliveOf=t=>flowers.filter(f=>f.alive&&f.team===t);
 const avail=(t,i)=>S.ok&&S.ok[t][i]&&(!WEAPONS[i].ammo||S.ammo[t]>0);
 function checkUnlock(t){
   S.turns[t]++; // počítá se zvlášť pro každého hráče (jeho vlastní kola)
-  WEAPONS.forEach((w,i)=>{if(w.ammo&&S.turns[t]%w.ammo===0){S.ammo[t]++;ev('unlock',t,i)}});
+  const done=S.turns[t]-1; // odehraná vlastní kola (aktuální se nepočítá)
+  WEAPONS.forEach((w,i)=>{if(w.ammo&&done>0&&done%w.ammo===0){S.ammo[t]++;ev('unlock',t,i)}});
   const fl=flowers.filter(f=>f.team===t),lost=Math.max(0,1-fl.reduce((a,f)=>a+Math.min(100,f.hp),0)/(fl.length*100));
   WEAPONS.forEach((w,i)=>{const u=w.un;if(S.ok[t][i]||!u)return;
-    if((u.turn&&S.turns[t]>=u.turn)||(u.dmg&&S.dealt[t]>=u.dmg)||(u.lost&&lost>=u.lost)){S.ok[t][i]=true;ev('unlock',t,i)}});
+    if((u.turn&&done>=u.turn)||(u.dmg&&S.dealt[t]>=u.dmg)||(u.lost&&lost>=u.lost)){S.ok[t][i]=true;ev('unlock',t,i)}});
 }
 function startTurn(){
   const a=aliveOf(0).length,b=aliveOf(1).length;
@@ -473,14 +474,18 @@ function walk(f,dir){
   f.x=nx;if(g<0){f.y=ny;f.gr=false;f.vx=dir*.6;f.vy=0}else f.y=ny+g;
   f.walk=(f.walk||0)+1;S.move=Math.max(0,S.move-.9);
 }
-function jump(f){f.gr=false;f.vx=f.face*2.4;f.vy=-4.6;f.y-=1;ev('jump',f)}
+function jump(f){f.gr=false;f.vx=f.face*2.8;f.vy=-4.8;f.y-=2;ev('jump',f)}
 function phys(f){
   if(f.gr){if(!solid(f.x,f.y+1)&&!solid(f.x,f.y+2)&&!solid(f.x,f.y+3)){f.gr=false;f.vx=0;f.vy=0}else return}
   f.vy=Math.min(f.vy+G,14);
   const n=Math.ceil(Math.max(Math.abs(f.vx),Math.abs(f.vy),1));
+  let climb=0; // max 8 px přelezení za tick (ať se nedá šplhat po stěně)
   for(let s=0;s<n;s++){
     const sx=f.vx/n,sy=f.vy/n;
-    if(body(f.x+sx,f.y-1))f.vx*=-.25;else f.x+=sx;
+    if(body(f.x+sx,f.y-1)){ // před nohama je zem: zkus ji přelézt (skok do kopce), jinak náraz
+      let up=0;if(f.vy<3&&climb<8)for(let u=1;u<=4;u++)if(!body(f.x+sx,f.y-1-u)){up=u;break}
+      if(up){f.y-=up;f.x+=sx;climb+=up}else f.vx=0;
+    }else f.x+=sx;
     if(sy>0){if(solid(f.x,f.y+sy+1)){land(f);break}f.y+=sy}
     else if(solid(f.x,f.y+sy-26))f.vy=0;else f.y+=sy;
   }
@@ -532,7 +537,8 @@ function stepProj(){
       }else{
         p.x+=sx;p.y+=sy;
         if(solid(p.x,p.y))hit=true;
-        else for(const f of flowers)if(f.alive&&(f!==p.own||p.t>8)&&!(p.tm!=null&&f.team===p.tm)&&hitF(f,p.x,p.y)){hit=true;break}
+        else{for(const f of flowers)if(f.alive&&(f!==p.own||p.t>8)&&!(p.tm!=null&&f.team===p.tm)&&hitF(f,p.x,p.y)){hit=true;break}
+          if(!hit&&!p.tm)for(const c of S.crates)if(Math.hypot(c.x-p.x,c.y-13-p.y)<16){hit=true;break}}
       }
     }
     if(d.fuse&&p.t>=d.fuse)hit=true;
@@ -557,7 +563,8 @@ function stepClouds(){
 function explode(x,y,r,dmg,push,k){
   const acid=k==='drop'||k==='acid';
   carve(x,y,r,acid);S.shake=Math.max(S.shake,r/3);
-  S.crates=S.crates.filter(c=>Math.hypot(c.x-x,c.y-10-y)>r+10||(ev('crateBoom',c),false)); // výbuch bonus zničí
+  // zásah bonusu = sebere ho tým, který je na tahu (jeho aktuální kytka)
+  S.crates=S.crates.filter(c=>{if(Math.hypot(c.x-x,c.y-13-y)>r+12)return true;if(S.cur&&S.cur.alive)pickCrate(S.cur,c);return false});
   ev('boom',x,y,r,k);
   for(const f of flowers){
     if(!f.alive)continue;
@@ -568,7 +575,7 @@ function explode(x,y,r,dmg,push,k){
   }
 }
 function hurt(f,n){
-  if(n<=0||!f.alive)return;if(f.shield){n=Math.ceil(n/2);f.shield=false;ev('shieldHit',f)}if(f.team!==S.team&&S.dealt)S.dealt[S.team]+=Math.min(n,f.hp);f.hp=Math.max(0,f.hp-n);
+  if(n<=0||!f.alive)return;if(f.armor)n=Math.max(1,n-f.armor);if(f.shield){const a=Math.min(f.shield,n);f.shield-=a;n-=a;ev('shieldHit',f,a)}if(n<=0)return;if(f.team!==S.team&&S.dealt)S.dealt[S.team]+=Math.min(n,f.hp);f.hp=Math.max(0,f.hp-n);
   ev('hurt',f,n);
   if(f.hp<=0)kill(f);
 }
@@ -582,7 +589,8 @@ const CRATES=[
   {id:'hp',name:'Životy',icon:'❤️',col:'#ff4766',dark:'#9a1030',rgb:'255,71,102',info:'+35 životů (až do 150)'},
   {id:'heal',name:'Vyléčení',icon:'💧',col:'#4fc3ff',dark:'#14608e',rgb:'79,195,255',info:'celý tým +20 životů (do 100)'},
   {id:'dmg',name:'Síla',icon:'💥',col:'#ff9a2e',dark:'#9a4a08',rgb:'255,154,46',info:'další výstřel týmu ×1,5 poškození'},
-  {id:'shield',name:'Štít',icon:'🛡️',col:'#b18cff',dark:'#5a2fa0',rgb:'177,140,255',info:'další zásah této kytky jen poloviční'},
+  {id:'shield',name:'Štít',icon:'🛡️',col:'#b18cff',dark:'#5a2fa0',rgb:'177,140,255',info:'štít 20 bodů, vydrží dokud se nezničí'},
+  {id:'armor',name:'Brnění',icon:'🪵',col:'#c9a36a',dark:'#6a4a22',rgb:'201,163,106',info:'+2 brnění natrvalo (každý zásah o 2 menší)'},
   {id:'move',name:'Rychlé nohy',icon:'👟',col:'#8bea3c',dark:'#3f7a1a',rgb:'139,234,60',info:'+80 pohybu v tomto tahu'},
   {id:'unlock',name:'Nová zbraň',icon:'🔓',col:'#ffd84a',dark:'#9a7a10',rgb:'255,216,74',info:'odemkne další zamčenou zbraň'},
   {id:'pumpkin',name:'Dýně',icon:'🎃',col:'#ff7a1a',dark:'#9a4a08',rgb:'255,122,26',info:'+1 Obří dýně'},
@@ -605,7 +613,8 @@ function pickCrate(f,c){
   if(c.ty==='hp')f.hp=Math.min(150,f.hp+35);
   else if(c.ty==='heal')for(const g of flowers)if(g.alive&&g.team===t&&g.hp<100)g.hp=Math.min(100,g.hp+20);
   else if(c.ty==='dmg')S.boost[t]=1.5;
-  else if(c.ty==='shield')f.shield=true;
+  else if(c.ty==='shield')f.shield=(f.shield||0)+20;
+  else if(c.ty==='armor')f.armor=(f.armor||0)+2;
   else if(c.ty==='move'){if(f===S.cur)S.move+=80}
   else if(c.ty==='unlock'){const i=WEAPONS.findIndex((w,j)=>w.un&&!S.ok[t][j]);if(i>=0){S.ok[t][i]=true;ev('unlock',t,i)}else S.ammo[t]++}
   else if(c.ty==='pumpkin'){S.ammo[t]++;ev('unlock',t,WEAPONS.findIndex(w=>w.ammo))}
@@ -693,7 +702,7 @@ function ev(type,a,b,c,d,e,f){
     for(let i=0;i<24;i++)addP({t:'spark',x:c.x,y:c.y-10,vx:rnd(-4,4),vy:rnd(-6,-1),l:rnd(18,34),L:34,c:'255,240,160'});
     addP({t:'glow',x:c.x,y:c.y-10,r:60,l:16,L:16,c:'255,230,140'});sfx.sel();sfx.turn();break}
   case 'crateBoom':{for(let i=0;i<14;i++)addP({t:'deb',x:a.x,y:a.y-10,vx:rnd(-4,4),vy:rnd(-6,-1),l:rnd(30,60),L:60,z:rnd(3,6),r:rnd(0,6),vr:rnd(-.3,.3),c:'#b57a3c'});break}
-  case 'shieldHit':pops.push({x:a.x,y:a.y-110,t:70,s:'ŠTÍT!',c:'#b18cff',big:0});break;
+  case 'shieldHit':pops.push({x:a.x+12,y:a.y-110,t:70,s:a.shield?'ŠTÍT -'+b:'ŠTÍT ZNIČEN!',c:'#b18cff',big:0});break;
   case 'cloud':V.flash=Math.max(V.flash,.18);V.fc='170,255,120';break;
   case 'over':{const t=a,cs=t<0?['#ffffff','#28e0ff','#ff3d7f','#ffc22e']:[TEAMS[t].petal,'#ffffff',TEAMS[t].dark,'#28e0ff'];
     for(let i=0;i<180;i++)addP({t:'conf',x:rnd(0,W),y:rnd(-200,-10),vx:rnd(-1.5,1.5),vy:rnd(1,4),l:rnd(200,320),L:320,r:rnd(0,6),vr:rnd(-.25,.25),z:rnd(4,8),c:cs[i%4]});
@@ -832,6 +841,7 @@ const TRAIL={thorn:'200,255,120',seed:'255,200,90',seedlet:'255,150,70',acid:'15
 function seedPath(ty){
   ctx.beginPath();
   if(ty==='hp'){ctx.moveTo(0,0);ctx.bezierCurveTo(-16,-10,-14,-26,-6,-26);ctx.quadraticCurveTo(-1,-26,0,-20);ctx.quadraticCurveTo(1,-26,6,-26);ctx.bezierCurveTo(14,-26,16,-10,0,0)}
+  else if(ty==='armor'){for(let k=0;k<6;k++){const a=k/6*6.2832+.52;ctx.lineTo(Math.cos(a)*12,-13+Math.sin(a)*14)}}
   else if(ty==='heal'){ctx.moveTo(0,-30);ctx.bezierCurveTo(8,-18,13,-10,12,-6);ctx.arc(0,-8,12,.2,Math.PI-.2);ctx.bezierCurveTo(-13,-10,-8,-18,0,-30)}
   else if(ty==='dmg'){for(let k=0;k<=20;k++){const a=k/20*6.2832,r=k%2?9:14;ctx.lineTo(Math.cos(a)*r,-13+Math.sin(a)*r)}}
   else if(ty==='shield'){ctx.ellipse(0,-13,12,13,0,0,7)}
@@ -971,7 +981,7 @@ function teamPanel(t,x){
     f.hpu=f.hpu==null?f.hp:f.hpu>f.hp?Math.max(f.hp,f.hpu-.8):f.hp;
     ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillRect(bx+1,by+1,(bw-2)*Math.min(1,f.hpu/100),7);
     const g=ctx.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,T.dark);g.addColorStop(1,T.petal);ctx.fillStyle=g;ctx.fillRect(bx+1,by+1,(bw-2)*Math.min(1,f.hp/100),7);
-    txt(`HP ${f.hp}/100`+(f.shield?'  🛡️':''),bx,ry+42,`700 11px ${FONT_U}`,'#9fb2a8',null,0,'left');
+    txt(`HP ${f.hp}/100`+(f.shield?`  🛡️${f.shield}`:'')+(f.armor?`  🪵${f.armor}`:''),bx,ry+42,`700 11px ${FONT_U}`,'#9fb2a8',null,0,'left');
   });
 }
 function minimap(){
@@ -1102,7 +1112,7 @@ const WICON={thorn:'assets/ikony/ikona_trn.jpg',seed:'assets/ikony/ikona_semenna
   g.fillStyle='#3f7a2a';g.fillRect(44,20,8,12);g.fillStyle='#ffd84a';g.beginPath();g.moveTo(34,50);g.lineTo(42,58);g.lineTo(30,60);g.fill();g.beginPath();g.moveTo(62,50);g.lineTo(54,58);g.lineTo(66,60);g.fill();
   g.beginPath();g.moveTo(32,68);g.lineTo(64,68);g.lineTo(58,76);g.lineTo(48,72);g.lineTo(38,76);g.fill();return c.toDataURL()})()};
 const WIMG={};for(const k in WICON){const im=new Image();im.src=WICON[k];WIMG[k]=im}
-wbar.innerHTML=WEAPONS.map((w,i)=>`<button data-i="${i}" title="${w.info}"><span class="ic"><img src="${WICON[w.id]}" alt="" data-w="${w.id}"><span class="k">${i+1}</span><span class="lk">🔒<small>${w.ammo?'každé '+w.ammo+'. kolo':unShort(w.un)}</small></span><span class="am" hidden></span></span><span class="tag">AKTIVNÍ</span><span class="nm">${w.name.toUpperCase()}</span><span class="dm">💥 ${dmgText(w)}</span></button>`).join('');
+wbar.innerHTML=WEAPONS.map((w,i)=>`<button data-i="${i}" title="${w.info}"><span class="ic"><img src="${WICON[w.id]}" alt="" data-w="${w.id}"><span class="k">${i+1}</span><span class="lk">🔒<small>${w.ammo?'po každých '+w.ammo+' kolech':unShort(w.un)}</small></span><span class="am" hidden></span></span><span class="tag">AKTIVNÍ</span><span class="nm">${w.name.toUpperCase()}</span><span class="dm">💥 ${dmgText(w)}</span></button>`).join('');
 wbar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pend.wpn=+b.dataset.i;cv.focus()});
 wbar.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.onerror=null;if(SPR_SRC[im.dataset.w])im.src=sprURL(im.dataset.w)});
 let shownW='',shownT=-1;
@@ -1111,7 +1121,7 @@ function syncWeapons(){
   const i=S.wpn?S.wpn[S.team]:0,ok=WEAPONS.map((w,j)=>S.ok?avail(t,j):!w.ammo),am=S.ammo?S.ammo[t]:0,key=i+'|'+ok.join()+'|'+am;if(key===shownW)return;shownW=key;
   wbar.querySelectorAll('button').forEach(b=>{const j=+b.dataset.i,w=WEAPONS[j];b.classList.toggle('on',j===i);b.classList.toggle('locked',!ok[j]);
     if(w.ammo){const e=b.querySelector('.am');e.hidden=!am;e.textContent='×'+am}
-    b.title=ok[j]?w.info:w.ammo?'Zatím nemáš. Dostaneš jednu za každé '+w.ammo+'. svoje kolo.':'Zamčeno. Odemkneš: '+unText(w.un)});
+    b.title=ok[j]?w.info:w.ammo?'Zatím nemáš. Dostaneš jednu za každá '+w.ammo+' svoje odehraná kola.':'Zamčeno. Odemkneš: '+unText(w.un)});
   document.getElementById('winfo').textContent=WEAPONS[i].info+'  Poškození: '+dmgText(WEAPONS[i])+'.';
 }
 
@@ -1170,7 +1180,7 @@ const unpack=a=>({l:!!(a[1]&1),r:!!(a[1]&2),u:!!(a[1]&4),d:!!(a[1]&8),fire:!!(a[
 function stateHash(){
   let h=2166136261;const mix=v=>{h=Math.imul(h^(Math.round(v)|0),16777619)};
   mix(S.tick);mix(S.team);mix(S.wind*10);mix(proj.length);mix(clouds.length);mix(S.dealt[0]);mix(S.dealt[1]);mix(S.move*10);mix(S.crates.length);mix(S.ammo[0]);mix(S.ammo[1]);for(const c of S.crates){mix(c.x);mix(c.y)}
-  for(const f of flowers){mix(f.x*256);mix(f.y*256);mix(f.hp);mix(f.alive?1:0)}
+  for(const f of flowers){mix(f.x*256);mix(f.y*256);mix(f.hp);mix(f.alive?1:0);mix(f.shield||0);mix(f.armor||0)}
   return h>>>0;
 }
 function send(m){try{NET.conn&&NET.conn.open&&NET.conn.send(m)}catch(e){}}

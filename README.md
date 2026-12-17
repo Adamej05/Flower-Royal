@@ -58,6 +58,13 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - Lišta zbraní ukazuje poškození (`dmgText`, počítá se z `KIND`).
 - **Odveta** (tlačítko v hlavičce během hry): na jednom PC potvrdí druhý hráč, online zprávy `rm` / `rmYes` / `rmNo`, novou hru spouští hostitel.
 
+## Úpravy 2026-12-17
+- Skok: `jump()` vx 2,8, vy -4,8. Ve vzduchu `phys()` přeleze malý schod (max 4 px na krok, 8 px za tick), takže skok do kopce už neodrazí kytku zpět.
+- Pohyb `MOVE` 121.
+- Odemykání počítá **odehraná** vlastní kola (`done = S.turns[t]-1`): „po 2 kolech“ = musíš dvakrát odehrát. Dýně po každých 3 odehraných kolech.
+- Štít = 20 bodů (`f.shield`), pohlcuje poškození, dokud se nevyčerpá. Nový bonus Brnění (`armor`): +2 natrvalo (`f.armor`), každý zásah o 2 menší (min. 1).
+- Bonus jde sebrat i zásahem: střela se o semínko zastaví a výbuch ho dá kytce, která je na tahu.
+
 ## Ovládání
 ← → chůze, ↑ ↓ míření, Mezerník podržet = síla, Enter skok, 1 až 6 nebo Tab = zbraň (jen odemčené).
 
