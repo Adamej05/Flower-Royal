@@ -132,3 +132,9 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - `hurt()` posílá do `ev('hurt',f,n,skutečně)` i skutečně ubrané životy (bez přebytku), statistika počítá to.
 - Okno Konec bitvy (`#stats`, `stShow`): poškození soupeři, zásahy/výstřely, přesnost, vyřazení, nejlepší zásah (zbraň), oblíbená zbraň, zranil sám sebe, bonusy, vyléčeno; lepší hodnota žlutě. Hvězda zápasu = kytka s největším poškozením (+25 za K.O.), délka zápasu a počet kol.
 
+## Hudba a zvuky podle zbraně (2026-12-17)
+- Vše syntetizované přes Web Audio (žádné soubory, žádná cizí hudba).
+- `sfx.fire(k)`: každá zbraň má vlastní výstřel (trn svist, bomba „puk“, kořen zapraštění, lahvička cinknutí, včely bzukot, dýně katapult). `sfx.boom(r,k)`: výbuch podle druhu (kapky syčí, kyselina tříštění skla, kořen praskání země, včela žihadlo, dýně velký hrom).
+- `loops()` (volá se při kreslení): bzučení, dokud letí včely, a šumění, dokud prší kyselý déšť.
+- Hudba `// ====== HUDBA ======`: vlastní generovaná skladba (C dur, 104 BPM, 8 taktů A+B, podklad, basa, arpeggio, melodie, bicí). Melodie se náhodně vymyslí jednou za načtení stránky. V menu a na konci bez bicích. Tlačítko **Hudba** v hlavičce (`kvetiny-mus`), Zvuk vypne vše.
+
