@@ -138,3 +138,6 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - `loops()` (volá se při kreslení): bzučení, dokud letí včely, a šumění, dokud prší kyselý déšť.
 - Hudba `// ====== HUDBA ======`: vlastní generovaná skladba (C dur, 104 BPM, 8 taktů A+B, podklad, basa, arpeggio, melodie, bicí). Melodie se náhodně vymyslí jednou za načtení stránky. V menu a na konci bez bicích. Tlačítko **Hudba** v hlavičce (`kvetiny-mus`), Zvuk vypne vše.
 
+## Tečkovaná trajektorie (2026-12-17)
+- `drawTraj()` (volá `drawAim`, jen kreslení): tečky po skutečné dráze střely (gravitace zbraně + vítr), ale jen prvních `TRAJ_LEN` = 170 px, dál se musí odhadnout. Při nabíjení podle aktuální síly (bílé tečky), jinak podle síly `TRAJ_IDLE` = 50 % (barva týmu). Skončí u země. Nahradila původních 6 rovných teček.
+
