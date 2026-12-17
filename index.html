@@ -355,7 +355,15 @@ function tree(c,x,base,w,col,can,top){
   c.lineTo(x-w*.38,top);c.lineTo(x+w*.38,top);c.lineTo(x+w*.5,base-w*2);c.quadraticCurveTo(x+w*.5,base-w*.4,x+w*1.6,base+6);c.closePath();c.fill();
   c.fillStyle=can;for(let k=0;k<9;k++){c.beginPath();c.arc(x+(cR()-.5)*w*9,top+40+cR()*110,w*1.6+cR()*w*2.2,0,7);c.fill()}
 }
+// obrázková pozadí map (Pepova grafika z Gemini); mapa bez obrázku má kreslený les
+const BG_FILES={kopce:1,ostrovy:1,veze:1,jeskyne:1},BGI={};
+function bgImg(){const k=CURMAP;if(!BG_FILES[k])return null;
+  if(!BGI[k]){const im=new Image();im.onload=()=>{if(CURMAP===k){cR=mkRng(COS);paintBg()}};im.src='assets/pozadi/'+k+'.webp?v=1';BGI[k]=im}
+  return BGI[k].complete&&BGI[k].naturalWidth?BGI[k]:null}
+let BGPIC=false;
 function paintBg(){
+  const bi=bgImg();BGPIC=!!bi;
+  if(bi){bctx.drawImage(bi,0,0,W,H);return}
   const b=bctx,g=b.createLinearGradient(0,0,0,H);
   g.addColorStop(0,'#8fcfd0');g.addColorStop(.4,'#c6e6c4');g.addColorStop(.75,'#e6efbd');g.addColorStop(1,'#d3e3a0');
   b.fillStyle=g;b.fillRect(0,0,W,H);
@@ -1107,7 +1115,7 @@ function draw(){
   ctx.save();ctx.globalCompositeOperation='lighter';
   for(const c of V.sky){const px=c.x+(W/2-V.cx)*.08;ctx.fillStyle='rgba(255,255,230,.05)';for(let j=0;j<4;j++){ctx.beginPath();ctx.ellipse(px+j*40*c.s,c.y+(j%2)*10,60*c.s,18*c.s,0,0,7);ctx.fill()}}
   ctx.restore();
-  for(const L of LAY){const s=1+(Z-1)*L.k;ctx.save();ctx.translate(W/2,H/2);ctx.scale(s,s);ctx.translate(-(W/2+(V.cx-W/2)*L.k),-(H/2+(V.cy-H/2)*L.k));ctx.drawImage(L.c,-LM,-LM*.5);ctx.restore()}
+  if(!BGPIC)for(const L of LAY){const s=1+(Z-1)*L.k;ctx.save();ctx.translate(W/2,H/2);ctx.scale(s,s);ctx.translate(-(W/2+(V.cx-W/2)*L.k),-(H/2+(V.cy-H/2)*L.k));ctx.drawImage(L.c,-LM,-LM*.5);ctx.restore()}
   // svět
   ctx.save();ctx.translate(W/2,H/2);ctx.scale(Z,Z);ctx.translate(-V.cx,-V.cy);
   for(const a of V.amb){ctx.fillStyle=a.c;ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(a.x,a.y,a.s,a.s*.45,V.t*.03+a.ph,0,7);ctx.fill()}ctx.globalAlpha=1;

@@ -96,3 +96,7 @@ Celá hra je zatím jeden soubor `index.html` (HTML + CSS + JS, bez knihoven a b
 - `nastroje/build_mapy.py` list rozřeže, okraje zprůhlední a uloží `assets/mapy.webp` + JSON pro `MAP_ART` v index.html.
 - `paintTerrain()` bere barvu země z textury mapy (zrcadlené dlaždice 256 px, mírné ztmavení do hloubky) a na každý povrch kreslí horní okraj (`TOPK` = měřítko). Bez načteného obrázku se kreslí původní procedurální zemina.
 - Pozadí map zatím chybí (čeká na grafiku).
+
+## Pozadí map (2026-12-17)
+- `assets/pozadi/<mapa>.webp` (1920×1080) z Pepových obrázků z Gemini: kopce, ostrovy, veze, jeskyne. Načítá se až při výběru mapy (`bgImg()`), pak se nekreslí kreslený les (LAY).
+- Kaňon zatím obrázek nemá, používá kreslený les. Nové pozadí: přidat soubor a klíč do `BG_FILES`.
