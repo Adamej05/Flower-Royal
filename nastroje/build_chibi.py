@@ -1,7 +1,7 @@
 # Chibi postavy (2026-12-17): rozřeže sprite sheety 6 řádků (klid 4, chůze 6, míření 3, zásah 3, smrt 6, skok 3)
 # a složí atlasy + portréty do assets/postavy. Použití:
 #   python3 build_chibi.py <složka se zdroji> <výstup assets/postavy>
-# Zdroje: <postava>_sheet_chibi.png a <postava>_portret_chibi.png (ruze, slunecnice, masozravka) + kaktus_sprite_sheet_C_pouzity.png
+# Zdroje: <postava>_sheet_chibi.png a <postava>_portret_chibi.png (ruze, slunecnice, masozravka, tulipan, bodlak) + kaktus_sprite_sheet_C_pouzity.png
 # Vypíše JSON pro CHAR_META do meta.json.
 import sys,os,json
 from PIL import Image
@@ -39,9 +39,9 @@ def tight(im):
     # kotva x = střed nohou (spodních 15 % postavy)
     fy=ys>=y1-(y1-y0)*.15;cx=xs[fy].mean() if fy.any() else xs.mean()
     return im.crop((x0,y0,x1,y1)),cx-x0
-CH={c:bands(Image.open(D+c+'_sheet_chibi.png').convert('RGBA')) for c in ['ruze','slunecnice','masozravka']}
+CH={c:bands(Image.open(D+c+'_sheet_chibi.png').convert('RGBA')) for c in ['ruze','slunecnice','masozravka','tulipan','bodlak']}
 CH['kaktus']=kaktus(D+'kaktus_sprite_sheet_C_pouzity.png')
-TARGET={'ruze':60,'slunecnice':60,'masozravka':58,'kaktus':56};RES=2
+TARGET={'ruze':60,'slunecnice':60,'masozravka':58,'kaktus':56,'tulipan':58,'bodlak':58};RES=2
 meta={}
 for c,acts in CH.items():
     fr=[]
@@ -62,6 +62,6 @@ for c,acts in CH.items():
     print(c,atlas.size,os.path.getsize(f'{OUT}/{c}.webp'),{k:len(v) for k,v in m.items()})
 json.dump({'res':RES,'chars':meta},open(OUT+'/meta.json','w'),separators=(',',':'))
 # portréty: hlava z portrétového obrázku (čtverec nahoře)
-for c in ['ruze','slunecnice','masozravka']:
+for c in ['ruze','slunecnice','masozravka','tulipan','bodlak']:
     t,cx=tight(Image.open(D+c+'_portret_chibi.png').convert('RGBA'));w,h=t.size;side=min(w,int(h*.68))
     x0=int(max(0,min(w-side,w/2-side/2)));t.crop((x0,0,x0+side,side)).resize((96,96),Image.LANCZOS).save(f'{OUT}/{c}_portret.webp',quality=90)
