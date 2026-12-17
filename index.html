@@ -134,6 +134,45 @@ body.touch .keys{display:none}
   background:linear-gradient(0deg,rgba(255,216,74,.95) calc(var(--pw,0)*100%),transparent 0),linear-gradient(180deg,#ff7ac0,#e8318a);box-shadow:0 6px 0 #8e1350,0 10px 26px rgba(255,79,163,.35)}
 .pad .fireB.end{background:linear-gradient(180deg,#a8f25a,#4fae22);box-shadow:0 6px 0 #2a6a12;color:#0c1a10;text-shadow:none}
 .pad.off button{opacity:.35;pointer-events:none}
+/* ===== STARTOVNÍ MENU (díly z Pepovy sady menu_dily.jpg, assets/menu) ===== */
+#menuForm.mm{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(1180px,97%);animation:pop .4s cubic-bezier(.2,1.4,.4,1);font-family:Rubik,sans-serif}
+.mlogo{height:clamp(70px,13vh,130px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));margin-bottom:-4px}
+.mboard{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;padding:8px 10px 6px;border:38px solid transparent;border-image:url(assets/menu/board.webp) 60 70 fill / 38px 44px stretch;filter:drop-shadow(0 18px 28px rgba(0,0,0,.55))}
+.mteam{display:grid;grid-template-rows:auto 42px auto 1fr;justify-items:center;align-items:start;gap:8px;background:rgba(40,22,10,.45);border-radius:14px;padding:10px 8px 10px;box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+.mplate{width:min(260px,90%);height:52px;background:url(assets/menu/plate.webp) center/100% 100% no-repeat;display:flex;align-items:center;justify-content:center;margin-top:-34px}
+.mplate input{all:unset;width:86%;text-align:center;font:900 24px Rubik;color:#3a2210;text-shadow:0 1px 0 rgba(255,240,200,.6)}
+.mfield{appearance:none;-webkit-appearance:none;width:min(330px,94%);height:42px;padding:0 40px 0 16px;border:0;background:url(assets/menu/field.webp) center/100% 100% no-repeat;font:800 16px Rubik;color:#3a2210;cursor:pointer}
+.mcards{display:flex;justify-content:center;gap:6px;width:100%}
+.mcard{container-type:inline-size;position:relative;flex:0 1 128px;min-width:0;aspect-ratio:256/316;background:url(assets/menu/card_g.webp) center/contain no-repeat;border:0;padding:0;cursor:pointer;transition:transform .15s}
+.t1 .mcard{background-image:url(assets/menu/card_p.webp)}
+.mcard.on{background-image:url(assets/menu/card_on.webp);transform:translateY(-4px) scale(1.06);filter:drop-shadow(0 0 12px rgba(255,216,74,.7));z-index:1}
+.mcard .pt{position:absolute;left:22%;top:12%;width:56%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#1d3a22}
+.mcard .nm{position:absolute;left:14%;right:14%;bottom:13%;height:13%;display:flex;align-items:center;justify-content:center;font:900 11.5cqw Rubik;color:#3a2210;white-space:nowrap;overflow:hidden}
+.mcard .ab{position:absolute;right:6%;top:44%;width:28%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.mcard .ar{position:absolute;top:28%;width:26%;aspect-ratio:1;border:0;padding:0;background:url(assets/menu/arrow_l.webp) center/contain no-repeat;cursor:pointer;display:none}
+.mcard .ar.r{right:-12%;background-image:url(assets/menu/arrow_r.webp)}.mcard .ar.l{left:-12%}
+.mcard.on .ar{display:block}
+.mab{width:96%;min-height:52px;padding:8px 14px;border-radius:12px;background:rgba(20,10,4,.55);box-shadow:inset 0 0 0 2px rgba(255,216,74,.35);font:700 17px/1.3 Rubik;color:#fff4dc;text-align:center}
+.mab b{color:#ffd84a;font-weight:900}
+.mopts{grid-column:1/-1;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.mopt{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(40,22,10,.55);border-radius:12px;padding:6px 14px 8px;box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}
+.mopt>span{font:900 16px Rubik;color:#ffe9b0;text-shadow:0 2px 0 #1e1008}
+.mopt small{font:600 11px Rubik;color:#e8d2ae}
+.mrow{display:flex;align-items:center;gap:8px}
+.mrow b{font:900 26px Rubik;color:#fff6df;min-width:26px;text-align:center;text-shadow:0 2px 0 #1e1008}
+.mbtn{width:40px;height:40px;min-height:0;border:0;padding:0;background:center/contain no-repeat;box-shadow:none;cursor:pointer}
+.mbtn.mi{background-image:url(assets/menu/minus.webp)}.mbtn.pl{background-image:url(assets/menu/plus.webp)}.mbtn.al{background-image:url(assets/menu/arrow_l.webp)}.mbtn.ar{background-image:url(assets/menu/arrow_r.webp)}
+.mmap{position:relative;width:118px;height:58px;border-radius:8px;overflow:hidden;border:3px solid #6a4220;background:#2a3a20}
+.mmap::before{content:'🎲';position:absolute;inset:0 0 14px;display:flex;align-items:center;justify-content:center;font-size:26px}.mmap img{position:relative;width:100%;height:100%;object-fit:cover;display:block}
+.mmap b{position:absolute;left:0;right:0;bottom:0;font:900 13px Rubik;min-width:0;background:rgba(20,10,4,.65);color:#fff6df;text-shadow:none}
+.mtog{width:80px;height:42px;min-height:0;border:0;padding:0;background:url(assets/menu/tog_on.webp) center/contain no-repeat;box-shadow:none;cursor:pointer}
+.mtog.off{background-image:url(assets/menu/tog_off.webp)}
+.mbtns{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.mbig{width:300px;height:76px;min-height:0;border:0;padding:0 0 4px;background:url(assets/menu/btn_p.webp) center/100% 100% no-repeat;box-shadow:none;font:900 italic 22px Rubik;color:#fff;text-transform:uppercase;letter-spacing:.5px;text-shadow:0 2px 0 rgba(80,10,40,.8),0 0 4px rgba(80,10,40,.6);cursor:pointer}
+.mbig:active{background-image:url(assets/menu/btn_p_dn.webp)}
+.mbig.g{background-image:url(assets/menu/btn_g.webp);color:#173a08;text-shadow:0 1px 0 rgba(255,255,255,.5)}.mbig.g:active{background-image:url(assets/menu/btn_g_dn.webp)}
+@media (max-width:900px){.mboard{grid-template-columns:1fr}.mopts{grid-column:auto}}
+@media (max-height:900px){.mlogo{height:clamp(56px,10vh,100px)}.mab{font-size:15px;min-height:0}.mbig{height:64px;width:260px;font-size:19px}}
 @media (max-height:900px){#menu .card{padding:14px 22px;gap:7px}#menu h2.big{font-size:30px}#menu input,#menu select{padding:6px 10px}#menu button{min-height:42px}#menu .note{display:none}#menu label small.chInfo{min-height:0}}
 .ov{overflow:auto}
 @media (max-aspect-ratio:4/3){body.touch #mid{order:-1;flex-basis:100%}body.touch #dock{justify-content:space-between;padding:8px 24px}}
@@ -148,14 +187,28 @@ body.touch .keys{display:none}
 <div id="wrap">
   <canvas id="c" width="1600" height="900" tabindex="0" aria-label="Herní plocha"></canvas>
   <div class="ov" id="menu">
-    <form class="card" id="menuForm">
-      <div class="eyebrow">Flower Royal</div>
-      <h2 class="big">Nová hra</h2>
-      <div class="row">
-        <label><i class="t0">Hráč 1 · zelení</i><input id="n1" maxlength="14" value="Hráč 1"></label>
-        <label><i class="t1">Hráč 2 · růžoví</i><input id="n2" maxlength="14" value="Hráč 2"></label>
+    <form id="menuForm" class="mm">
+      <img class="mlogo" src="assets/logo.webp" alt="Flower Royal">
+      <div class="mboard">
+        <div class="mteam t0">
+          <div class="mplate"><input id="n1" maxlength="14" value="Hráč 1" aria-label="Jméno hráče 1"></div>
+          <div class="mspc"></div><div class="mcards" data-team="c1"></div>
+          <div class="mab" id="mab_c1"></div>
+        </div>
+        <div class="mteam t1">
+          <div class="mplate"><input id="n2" maxlength="14" value="Hráč 2" aria-label="Jméno hráče 2"></div>
+          <select id="ai" class="mfield" aria-label="Soupeř"><option value="0">Soupeř: člověk na tomto PC</option><option value="1">Soupeř: počítač snadný</option><option value="2">Soupeř: počítač střední</option><option value="3">Soupeř: počítač těžký</option></select>
+          <div class="mcards" data-team="c2"></div>
+          <div class="mab" id="mab_c2"></div>
+        </div>
+        <div class="mopts">
+          <div class="mopt"><span>Květin na hráče</span><div class="mrow"><button type="button" class="mbtn mi" data-per="-1" aria-label="Méně květin"></button><b id="perV">3</b><button type="button" class="mbtn pl" data-per="1" aria-label="Více květin"></button></div></div>
+          <div class="mopt"><span>Mapa</span><div class="mrow"><button type="button" class="mbtn al" data-map="-1" aria-label="Předchozí mapa"></button><div class="mmap"><img id="mapImg" alt=""><b id="mapV">Náhodná</b></div><button type="button" class="mbtn ar" data-map="1" aria-label="Další mapa"></button></div></div>
+          <div class="mopt"><span>Hudba</span><div class="mrow"><button type="button" id="musTog" class="mtog" aria-label="Hudba v pozadí"></button></div><small>zvuky zůstanou</small></div>
+        </div>
       </div>
-      <label>Soupeř (hráč 2)<select id="ai"><option value="0">Člověk na tomto PC</option><option value="1">Počítač: snadný</option><option value="2">Počítač: střední</option><option value="3">Počítač: těžký</option></select></label>
+      <div class="mbtns"><button type="submit" class="mbig p">Hrát na jednom PC</button><button type="button" id="onlineBtn" class="mbig g">Online hra</button></div>
+      <div hidden>
       <div class="row">
         <label>Postavy hráče 1<span class="slots"><select id="c1" class="chSel"></select><select id="c1b" class="chSel xs" data-inf="c1"></select><select id="c1c" class="chSel xs" data-inf="c1"></select><select id="c1d" class="chSel xs" data-inf="c1"></select></span><small class="chInfo" data-for="c1"></small></label>
         <label>Postavy hráče 2<span class="slots"><select id="c2" class="chSel"></select><select id="c2b" class="chSel xs" data-inf="c2"></select><select id="c2c" class="chSel xs" data-inf="c2"></select><select id="c2d" class="chSel xs" data-inf="c2"></select></span><small class="chInfo" data-for="c2"></small></label>
@@ -164,11 +217,8 @@ body.touch .keys{display:none}
         <label>Květin na hráče<select id="per"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
         <label>Mapa<select id="map" class="mapSel"></select></label>
       </div>
-      <label class="chk"><input type="checkbox" id="mMus"> Hudba v pozadí <small>Zvuky zbraní a výbuchů zůstanou (ty vypíná tlačítko Zvuk nahoře).</small></label>
-      <button type="submit">Hrát na jednom PC</button>
-      <div class="vs">nebo</div>
-      <button type="button" id="onlineBtn" class="blue">Online hra (2 počítače)</button>
-      <p class="note">Začínáš jen s trnem, další zbraně se odemykají během zápasu. Vítr se mění každý tah.</p>
+      <input type="checkbox" id="mMus">
+      </div>
     </form>
   </div>
   <div class="ov" id="net" hidden>
@@ -883,7 +933,7 @@ function musTick(){
   while(MUS.next<a.currentTime+.35){musStep(MUS.next,MUS.step++);MUS.next+=M16}
 }
 function musSet(on,save){MUS.on=on;if(MUS.g)MUS.g.gain.setTargetAtTime(on?.5:0,SND.ac.currentTime,.1);
-  const b=document.getElementById('musBtn');if(b)b.textContent='Hudba: '+(on?'zap.':'vyp.');const c=document.getElementById('mMus');if(c)c.checked=on;if(save)try{localStorage.setItem('kvetiny-mus',on?'1':'0')}catch(e){}}
+  const b=document.getElementById('musBtn');if(b)b.textContent='Hudba: '+(on?'zap.':'vyp.');const c=document.getElementById('mMus');if(c){c.checked=on;if(typeof menuDraw==='function')try{menuDraw()}catch(_){}}if(save)try{localStorage.setItem('kvetiny-mus',on?'1':'0')}catch(e){}}
 setInterval(musTick,90);
 
 // ====== STATISTIKY (jen sbírá události z ev(), hru neovlivní; online je oba počítače spočítají stejně) ======
@@ -1612,6 +1662,28 @@ $('per').addEventListener('change',slotsUpd);$('nPer').addEventListener('change'
 const pickMap=v=>v||MAPS[Math.floor(Math.random()*MAPS.length)].id;
 try{const s=JSON.parse(localStorage.getItem('kvetiny-menu')||'null');if(s){$('n1').value=s.n1;$('n2').value=s.n2;$('per').value=s.per;$('map').value=s.map||'';$('nMap').value=s.map||'';chSetL('c1',s.c1);chSetL('c2',s.c2);chSetL('nChar',s.nc);$('ai').value=s.ai||0}}catch(e){}
 slotsUpd();
+// ====== STARTOVNÍ MENU (vzhled): karty postav, počet květin, mapa, hudba. Data drží skryté selecty výše. ======
+const MSEL={c1:0,c2:0};
+function menuDraw(){
+  const n=+$('per').value;$('perV').textContent=n;
+  for(const id of ['c1','c2']){const box=document.querySelector(`.mcards[data-team="${id}"]`),L=chList(id);if(MSEL[id]>=n)MSEL[id]=0;
+    box.innerHTML=L.slice(0,n).map((k,i)=>`<div class="mcard${i===MSEL[id]?' on':''}" data-i="${i}" role="button" tabindex="0" aria-label="${CHARS[k].name}"><img class="pt" src="assets/postavy/${k}_portret.webp?v=${ASSET_V}" alt=""><img class="ab" src="assets/menu/ab_${k}.webp" alt=""><span class="nm">${CHARS[k].name}</span><button type="button" class="ar l" data-d="-1" aria-label="Předchozí postava"></button><button type="button" class="ar r" data-d="1" aria-label="Další postava"></button></div>`).join('');
+    const C=CHARS[L[MSEL[id]]];$('mab_'+id).innerHTML=`<b>★ ${C.name} · ${C.abil}:</b> ${C.info}`}
+  const m=$('map').value;$('mapV').textContent=m?mapName(m):'Náhodná';const im=$('mapImg');if(m){im.src='assets/pozadi/'+m+'.webp';im.hidden=false}else im.hidden=true;
+  $('musTog').classList.toggle('off',!$('mMus').checked);
+}
+document.querySelectorAll('.mcards').forEach(box=>box.addEventListener('click',e=>{const id=box.dataset.team,c=e.target.closest('.mcard');if(!c)return;const i=+c.dataset.i,a=e.target.closest('.ar');
+  if(a){const L=chList(id),j=(CH_IDS.indexOf(L[i])+(+a.dataset.d)+CH_IDS.length)%CH_IDS.length,v=CH_IDS[j];
+    if(i===0){const old=L[0];['b','c','d'].forEach(q=>{const e2=$(id+q);if(!e2.value)e2.value=old});chSet(id,v);['b','c','d'].forEach(q=>{const e2=$(id+q);if(e2.value===v)e2.value=''})}
+    else $(id+'bcd'[i-1]).value=v===L[0]?'':v}
+  MSEL[id]=i;menuDraw()}));
+document.querySelectorAll('[data-per]').forEach(b=>b.addEventListener('click',()=>{const e=$('per');e.value=Math.max(1,Math.min(4,+e.value+(+b.dataset.per)));e.dispatchEvent(new Event('change'));menuDraw()}));
+document.querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>{const e=$('map'),o=[...e.options].map(x=>x.value),i=(o.indexOf(e.value)+(+b.dataset.map)+o.length)%o.length;e.value=o[i];menuDraw()}));
+$('musTog').addEventListener('click',()=>{const c=$('mMus');c.checked=!c.checked;c.dispatchEvent(new Event('change'));menuDraw()});
+menuDraw();
+// menu se vždy vejde do herní plochy (zmenší se celé, i na malé obrazovce)
+function menuFit(){const f=$('menuForm'),o=$('menu');if(o.hidden)return;const lg=f.querySelector('.mlogo'),fit=()=>{f.style.zoom=1;return Math.min(1,(o.clientHeight-12)/f.scrollHeight,(o.clientWidth-12)/f.scrollWidth)};lg.hidden=false;let k=fit();if(k<.9){lg.hidden=true;k=fit()}f.style.zoom=k.toFixed(3)}
+addEventListener('resize',menuFit);new ResizeObserver(menuFit).observe($('menu'));menuFit();
 $('ai').addEventListener('change',()=>{const n=$('n2'),v=n.value.trim();if(+$('ai').value&&(!v||v==='Hráč 2'))n.value='Počítač';else if(!+$('ai').value&&v==='Počítač')n.value='Hráč 2'});
 let last={};
 function start(){
