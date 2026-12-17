@@ -62,10 +62,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #weapons button:active{transform:translateY(1px)}
 #weapons .ic{width:62px;height:62px;border-radius:12px;overflow:hidden;border:3px solid #3a4a50;background:#1a262b;position:relative;transition:transform .15s,border-color .15s,box-shadow .15s}
 #weapons .ic img{width:100%;height:100%;display:block}
-body.hud2 #weapons{background:#3a2412;border:16px solid transparent;border-image:url(assets/hud2_lista.webp) 44 fill / 20px stretch;box-shadow:none;border-radius:0;padding:0 10px 2px;gap:6px}
+body.hud2 #weapons{background:#3a2412;border:16px solid transparent;border-image:url(assets/hud2_lista.webp) 60 90 fill / 22px 34px stretch;box-shadow:none;border-radius:0;padding:0 10px 2px;gap:6px}
 body.hud2 #weapons button{width:92px}
 body.hud2 #weapons .ic{width:58px;height:58px;border:0;border-radius:50%;background:#24351f url(assets/hud2_slot.webp) center/100% 100% no-repeat;box-shadow:none;overflow:visible}
-body.hud2 #weapons .ic img:not(.zm){width:72%;height:72%;margin:14%;border-radius:50%}
+body.hud2 #weapons .ic{width:66px;height:66px}
+body.hud2 #weapons .ic img:not(.zm){width:60%;height:60%;margin:20%;border-radius:50%}
+body.hud2 #weapons button.locked .ic{background-image:url(assets/hud2_slot_lock.webp)}
+body.hud2 #weapons .lk img.zm{display:none}
 body.hud2 #weapons button.on .ic{background-image:url(assets/hud2_slot_on.webp);transform:translateY(-3px) scale(1.08);box-shadow:0 0 18px rgba(255,216,74,.7)}
 body.hud2 #weapons button.locked .ic img:not(.zm){filter:grayscale(.85) brightness(.55)}
 body.hud2 #weapons .lk{background:none;inset:auto;right:-4px;bottom:-4px;width:30px;height:30px}
@@ -1151,7 +1154,7 @@ function drawParts(add){
     }}
 }
 // HUD v2 (Pepův UI kit z Gemini 2026-12-17): dřevo a liány; přepínač v hlavičce (HUD 1 / HUD 2), uloženo v prohlížeči
-const HUD2IMG=new Image(),HUD2_META={"rose":[0,0,458,208],"vine":[460,0,458,200],"ring":[0,210,194,188],"sun":[196,210,180,182],"leaf":[378,210,160,172],"bar":[540,210,302,114],"fill":[0,400,204,38],"plank":[206,400,482,158],"gold":[690,400,146,148],"ring2":[838,400,140,142],"roots":[0,560,242,198],"paper":[244,560,290,312],"ringr":[536,560,148,112],"btn":[686,560,194,86]};HUD2IMG.src='assets/hud2.webp?v=1';
+const HUD2IMG=new Image(),HUD2_META={"rose":[459,874,464,214],"vine":[0,874,457,207],"ring":[0,210,194,188],"sun":[196,210,180,182],"leaf":[378,210,160,172],"bar":[540,210,302,114],"fill":[0,400,204,38],"plank":[206,400,482,158],"gold":[690,400,146,148],"ring2":[838,400,140,142],"roots":[0,560,242,198],"paper":[244,560,290,312],"ringr":[536,560,148,112],"btn":[0,1090,311,76],"plate":[313,1090,308,111]};HUD2IMG.src='assets/hud2.webp?v=1';
 let HUD2=false;try{HUD2=localStorage.getItem('kvetiny-hud')==='2'}catch(e){}
 const hud2ok=()=>HUD2&&HUD2IMG.complete&&HUD2IMG.naturalWidth>0;
 // 9-slice: rohy zdroje (cs px) se kreslí v pevné velikosti cd, střed se natáhne
@@ -1164,7 +1167,7 @@ function hudSet(v){HUD2=v;document.body.classList.toggle('hud2',v);try{localStor
 function slate(x,y,w,h,rgb,act,r=12){
   if(hud2ok()){const n=rgb===TEAMS[0].rgb?'vine':rgb===TEAMS[1].rgb?'rose':'plank';
     if(act){ctx.save();ctx.globalCompositeOperation='lighter';glow(x+w/2,y+h/2,Math.max(w,h)*.6,rgb,.18);ctx.restore()}
-    nine(n,x-24,y-20,w+48,h+40,n==='plank'?40:46,34,n==='rose'?'rgba(48,18,34,.94)':n==='vine'?'rgba(18,34,22,.94)':'rgba(70,44,22,.96)');return}
+    nine(n,x-24,y-20,w+48,h+40,n==='plank'?40:62,n==='plank'?34:40,n==='rose'?'rgba(48,18,34,.94)':n==='vine'?'rgba(18,34,22,.94)':'rgba(70,44,22,.96)');return}
   ctx.fillStyle='rgba(18,26,30,.88)';rr(x,y,w,h,r);ctx.fill();
   ctx.strokeStyle=`rgba(${rgb},${act?1:.45})`;ctx.lineWidth=act?3:2;if(act){ctx.shadowColor=`rgb(${rgb})`;ctx.shadowBlur=14}ctx.stroke();ctx.shadowBlur=0}
 function portrait(sp,x,y,sz,rgb,dead){
@@ -1179,7 +1182,7 @@ function portrait(sp,x,y,sz,rgb,dead){
 function teamPanel(t,x){
   const H2=hud2ok();if(H2)x+=t?-22:26;
   const T=TEAMS[t],fl=flowers.filter(f=>f.team===t),act=S.team===t&&S.state!=='over',w=290,rowH=H2?40:46,y=H2?26:14;
-  if(H2){slate(x,y+32,w,fl.length*rowH+4,T.rgb,act);nine('btn',x+10,y-2,190,34,30,14);txt((T.name||'').toUpperCase(),x+28,y+21,`900 italic 16px ${FONT_U}`,T.petal,'#2a170a',4,'left')}
+  if(H2){slate(x,y+32,w,fl.length*rowH+4,T.rgb,act);nine('btn',x+10,y-4,190,38,36,18);txt((T.name||'').toUpperCase(),x+28,y+21,`900 italic 16px ${FONT_U}`,T.petal,'#2a170a',4,'left')}
   else{ctx.fillStyle=T.petal;skew(x,y,Math.min(w,ctx.measureText?220:220),28,10);ctx.fill();
   txt((T.name||'').toUpperCase(),x+18,y+21,`900 italic 17px ${FONT_U}`,'#0c1a10',null,0,'left');
   slate(x,y+32,w,fl.length*rowH+12,T.rgb,act)}
@@ -1218,7 +1221,7 @@ function drawHud(){
   if(S.state!=='over'){
     const ret=S.state==='retreat',aim=S.state==='aim',sec=aim?Math.ceil(S.timer/60):ret?Math.ceil(S.retreat/60):null,low=aim&&sec<=10;
     if(aim&&sec!==V.sec&&sec<=5&&S.timer<TURN-2)sfx.tick(sec<=3);V.sec=sec;
-    if(hud2ok()){nine('plank',x-262,y-30,236,60,44,26);nine('plank',x+26,y-30,236,60,44,26)}
+    if(hud2ok()){nine('plate',x-262,y-30,236,60,34,24);nine('plate',x+26,y-30,236,60,34,24)}
     else{ctx.fillStyle='rgba(18,26,30,.9)';skew(x-250,y-26,212,52,16);ctx.fill();skew(x+38,y-26,212,52,16);ctx.fill();
     ctx.lineWidth=2.5;ctx.strokeStyle=T.petal;skew(x-250,y-26,212,52,16);ctx.stroke();skew(x+38,y-26,212,52,16);ctx.stroke()}
     let nm=(T.name||'').toUpperCase();ctx.font=`900 italic 24px ${FONT_U}`;while(nm.length>3&&ctx.measureText(nm).width>170)nm=nm.slice(0,-1);
@@ -1236,7 +1239,7 @@ function drawHud(){
     ctx.restore();
   }
   // vítr pod časem
-  const wv=S.wind||0,wy=y+62+(hud2ok()?12:0),ww=250;if(hud2ok())nine('plank',x-ww/2-22,wy-40,ww+44,104,44,28,'rgba(64,40,20,.97)');else{ctx.fillStyle='rgba(18,26,30,.88)';rr(x-ww/2,wy-22,ww,62,12);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1.5;ctx.stroke()}
+  const wv=S.wind||0,wy=y+62+(hud2ok()?12:0),ww=250;if(hud2ok())nine('plate',x-ww/2-22,wy-40,ww+44,104,34,26);else{ctx.fillStyle='rgba(18,26,30,.88)';rr(x-ww/2,wy-22,ww,62,12);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1.5;ctx.stroke()}
   for(let i=0;i<3;i++){const on=wv<0&&Math.abs(wv)>i/3,a=on?.5+.5*Math.sin(V.t*.2-i):.15;ctx.globalAlpha=a;
     txt('‹',x-46-i*22,wy+8,`900 30px ${FONT_U}`,'#8bea3c');ctx.globalAlpha=wv>0&&wv>i/3?.5+.5*Math.sin(V.t*.2-i):.15;txt('›',x+46+i*22,wy+8,`900 30px ${FONT_U}`,'#ff4fa3')}
   ctx.globalAlpha=1;
@@ -1254,7 +1257,7 @@ function drawHud(){
   // karta aktuální postavy (vlevo dole)
   const f=S.cur;
   if(f&&f.alive&&(S.state==='aim'||S.state==='retreat')){
-    const cx=hud2ok()?34:16,cy=hud2ok()?H-140:H-124;if(hud2ok())nine('plank',cx-26,cy-26,352,162,44,32,'rgba(64,40,20,.97)');else slate(cx,cy,300,110,TEAMS[f.team].rgb,false,14);portrait(speciesOf(f),cx+10,cy+10,70,TEAMS[f.team].rgb,false);
+    const cx=hud2ok()?34:16,cy=hud2ok()?H-140:H-124;if(hud2ok())slate(cx-2,cy-4,306,128,TEAMS[f.team].rgb,false);else slate(cx,cy,300,110,TEAMS[f.team].rgb,false,14);portrait(speciesOf(f),cx+10,cy+10,70,TEAMS[f.team].rgb,false);
     const h2=hud2ok(),OL=h2?'#1e1008':null,cf=h2?'#fff2c4':'#dfe8e2';
     txt(f.name.toUpperCase(),cx+92,cy+28,`900 italic 20px ${FONT_U}`,TEAMS[f.team].petal,OL,5,'left');
     if(CA(f).abil)txt('★ '+CA(f).abil,cx+290,cy+26,`800 ${h2?12:10}px ${FONT_U}`,'#ffe14a',OL,4,'right');

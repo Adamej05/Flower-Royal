@@ -26,3 +26,33 @@ L=L.crop((xs.min()-6,ys.min()-6,xs.max()+6,ys.max()+6));L.thumbnail((520,520),Im
 A=Image.open(OUT+'/hud2.webp')
 for n,f in [('ring2','hud2_slot'),('gold','hud2_slot_on'),('plank','hud2_lista')]:
     x,y,w,h=meta[n];A.crop((x,y,x+w,y+h)).save(f'{OUT}/{f}.webp',quality=90)
+# --- UI kit v3 (2026-12-17, ui_kit_v3.jpg 1024x1024): tenké rámy týmů, cedulky, sloty zbraní, lišta. Přepíše vine/rose/btn, přidá plate.
+import os
+if os.path.exists(D+'ui_kit_v3.jpg'):
+    from PIL import ImageDraw
+    K3=Image.open(D+'ui_kit_v3.jpg').convert('RGB')
+    def cut3(x,y,w,h,p=6):
+        im=K3.crop((x-p,y-p,x+w+p,y+h+p));a=np.array(im).astype(float);l=a.max(2)
+        dk=l<28;bg=np.zeros_like(dk);bg[0,:]=bg[-1,:]=bg[:,0]=bg[:,-1]=True;bg&=dk
+        while True:
+            g=bg.copy();g[1:]|=bg[:-1];g[:-1]|=bg[1:];g[:,1:]|=bg[:,:-1];g[:,:-1]|=bg[:,1:];g&=dk
+            if (g==bg).all():break
+            bg=g
+        al=np.where(bg,np.clip((l-10)/30,0,1)*255,255)
+        o=Image.fromarray(np.dstack([a,al]).astype('uint8'),'RGBA');bb=o.getbbox();return o.crop(bb)
+    B3={'slot':(56,56,284,280),'slot_on':(380,68,264,256),'slot_lock':(684,56,280,280),'lista':(44,360,936,208),
+        'vine':(32,596,472,220),'rose':(516,588,480,232),'btn':(108,860,324,88),'plate':(592,840,324,124)}
+    P={n:cut3(*b) for n,b in B3.items()}
+    for n in ('slot','slot_on','slot_lock','lista'):
+        im=P[n]
+        if n!='lista':im=im.resize((160,160),Image.LANCZOS)
+        im.save(f'{OUT}/hud2_{n}.webp',quality=90)
+    # přidat do atlasu (pod stávající)
+    A=Image.open(OUT+'/hud2.webp');y0=A.height+2;x=0;rh=0;add={}
+    for n in ('vine','rose','btn','plate'):
+        im=P[n]
+        if x+im.width>W:x=0;y0+=rh+2;rh=0
+        add[n]=(x,y0,im);x+=im.width+2;rh=max(rh,im.height)
+    N=Image.new('RGBA',(W,y0+rh));N.paste(A,(0,0))
+    for n,(px,py,im) in add.items():N.paste(im,(px,py));meta[n]=[px,py,im.width,im.height]
+    N.save(OUT+'/hud2.webp',quality=90,method=6);print(json.dumps(meta,separators=(',',':')))
